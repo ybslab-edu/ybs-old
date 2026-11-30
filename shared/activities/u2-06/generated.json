@@ -1,0 +1,24 @@
+{
+  "generated": "DO NOT EDIT: regenerate with tools/sync-dualsite-u206.mjs",
+  "schema": 1,
+  "sourceRepository": "ybslab-edu/ybslab-edu.github.io",
+  "sourceCommit": "c9bff6b9f741e6a7957d52b06513e3773f7bd367",
+  "exporter": "tools/export-dualsite.mjs",
+  "baselineCommit": "a38519a30a15e774046b73b2641290dbfdeced6d",
+  "canonicalDigest": "bb9e078a1b7d0c55b06b0cce5f9d977593281757771408f24cd3148ee019181b",
+  "files": {
+    "shared/activity-flow.mjs": "c65075b94e8e70e9a717935ade29090abe9091a8cc3d92b6675dc9cdf01cdc22",
+    "shared/activity-shell.mjs": "cfc318461adda30cf674f3b02a5ac35692332caff08570c8ec4e851cbefff54c",
+    "shared/activity-shell.css": "25e92e8984313254422d6a496f2be7ed4cfe5ed73380fa70c4dc73a8ac8a6377",
+    "shared/activities/u2-06/model.mjs": "753c6a76e60438036147906993a0300993f28c811c828b33491b53495a14924d",
+    "shared/activities/u2-06/view.mjs": "e2d64cb6a612f436664ef103332422ebd625a03011d250d514d284275985edff",
+    "shared/activities/u2-06/presentation.mjs": "7c63822b871dba90273397e994eb968ebd02c4e5b3f000622cb66c02b54a948f",
+    "shared/activities/u2-06/submission.mjs": "c2abb1884ee2d5c921699008f59b9aa13a362e735a85434dff0f5c9c72d2ceaf",
+    "shared/activities/u2-06/activity.css": "f7fa49d3d6239211812259e16181b91d3685b92369f2dfb20c2d6c1ccccf2a0d",
+    "assets/dualsite-u206-worker.mjs": "bf352d398b9fc8856f6fcae314bfda908e917516586985b38824eb6b4bccada8",
+    "shared/activities/u2-06/generator-check.mjs": "be4f0babfd2374d54e3469db11286e89931b2031387e2d538e40c4c784dda7aa",
+    "assets/dualsite-u206-local.mjs": "3ad093fdec04c94893ea9bf8400c91f1a7031e4aefac5866e08baf103dc50c8b",
+    "assets/dualsite-u206-shell.mjs": "b41d53865d41e7d116f6ba3c0d3058e8c6d4fe3c3539be4305713967f954fb6b",
+    "115-g9/u2-06/index.html": "5a5c128f9315d80867d4adaf9ce237d30efa97fa5f44760037fe9bf3d10b1e98"
+  }
+}

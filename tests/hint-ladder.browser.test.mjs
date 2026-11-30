@@ -12,7 +12,7 @@ before(async()=>{
  server=createServer(async(req,res)=>{
   const name=new URL(req.url,'http://localhost').pathname,path=resolve(root,'.'+(name.endsWith('/')?name+'index.html':name));
   if(!path.startsWith(root+sep)){res.writeHead(404).end();return}
-  try{res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'})[extname(path)]||'application/octet-stream');res.end(await readFile(path))}catch{res.writeHead(404).end()}
+  try{res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'})[extname(path)]||'application/octet-stream');res.end(await readFile(path))}catch{res.writeHead(404).end()}
  });
  await new Promise((ok,no)=>{server.once('error',no);server.listen(0,'127.0.0.1',ok)});base='http://127.0.0.1:'+server.address().port;
  browser=await chromium.launch({headless:true});
@@ -30,7 +30,7 @@ test('全站 121 關提示：不同示範題、自動填答與說明、保留原
   let count=0,automatic=0,manual=0;
   for(const dir of await readdir(resolve(root,'115-g9'))){
    if(!/^u\d+-\d+$/.test(dir))continue;
-   if(!(await readFile(resolve(root,'115-g9',dir,'index.html'),'utf8')).includes('assets/shell.js'))continue;
+   if(!/assets\/(?:shell\.js|dualsite-u206-shell\.mjs)/.test(await readFile(resolve(root,'115-g9',dir,'index.html'),'utf8')))continue;
    await page.goto(base+'/115-g9/'+dir+'/');
    await page.fill('#in-cls','999');await page.fill('#in-seat','1');await page.click('#g-next');await page.click('#g-go');
    const length=await page.evaluate(()=>APP.rounds.length);

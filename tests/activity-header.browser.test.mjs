@@ -15,7 +15,7 @@ before(async()=>{
     const name=new URL(req.url,'http://localhost').pathname;
     const path=resolve(root,'.'+(name.endsWith('/')?name+'index.html':name));
     if(!path.startsWith(root+sep)){res.writeHead(404).end();return}
-    try{res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'})[extname(path)]||'application/octet-stream');res.end(await readFile(path))}
+    try{res.setHeader('Content-Type',({'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'})[extname(path)]||'application/octet-stream');res.end(await readFile(path))}
     catch{res.writeHead(404).end()}
   });
   base = await previewBase(server);
@@ -36,7 +36,7 @@ for(const width of [1280,390])test(`30 活動共用標題與關卡切換，${wid
     for(const dir of await readdir(resolve(root,'115-g9'))){
       if(!/^u\d+-\d+$/.test(dir))continue;
       const html=await readFile(resolve(root,'115-g9',dir,'index.html'),'utf8');
-      if(!html.includes('assets/shell.js'))continue;
+      if(!/assets\/(?:shell\.js|dualsite-u206-shell\.mjs)/.test(html))continue;
       count++;
       await page.goto(base+'/115-g9/'+dir+'/');
       await page.locator('#main').waitFor({state:'visible'});

@@ -1,14 +1,38 @@
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {posix} from 'node:path';
 import {Element} from './activity-dom.mjs';
 export const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 export const plain=x=>JSON.parse(JSON.stringify(x));
-export const source=()=>[...read('115-g9/u2-06/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
+// Run the installed modules in the existing synthetic DOM VM. Each module keeps
+// its own scope; no model/view/check implementation is copied into the fixture.
+export function source({shell=false}={}){
+ const modules=new Map();
+ function visit(path){
+  if(modules.has(path))return;
+  modules.set(path,'');
+  const names=[];
+  let code=read(path).replace(/^import\s*\{([^}]+)\}\s*from\s*['"]([^'"]+)['"];?/gm,(_,bindings,relative)=>{
+   const dependency=posix.normalize(posix.join(posix.dirname(path),relative));visit(dependency);
+   return 'const {'+bindings.replace(/\s+as\s+/g,':')+'}=__load('+JSON.stringify(dependency)+');';
+  });
+  code=code.replace(/export (const|function) (\w+)/g,(_,kind,name)=>{names.push(name);return kind+' '+name;})
+   .replace(/^export \{([^}]+)\};?/gm,(_,exports)=>{names.push(...exports.split(',').map(s=>s.trim()));return '';})
+   .replaceAll('import.meta.url',JSON.stringify('http://127.0.0.1/'+path));
+  modules.set(path,'function(){'+code+'\nreturn {'+names.join(',')+'};}');
+ }
+ visit('assets/dualsite-u206-local.mjs');visit('assets/dualsite-u206-shell.mjs');
+ return 'const __modules={'+[...modules].map(([path,code])=>JSON.stringify(path)+':'+code).join(',')+'};\n'+
+  'const __cache={};const __load=p=>__cache[p]||(__cache[p]=__modules[p]());\n'+
+  (shell?'const SHELL=__load("assets/dualsite-u206-shell.mjs").SHELL;\n':'')+
+  'const SheetModel=__load("shared/activities/u2-06/generator-check.mjs").SheetModel;const Q=SheetModel;\n'+
+  'const config=__load("assets/dualsite-u206-local.mjs").localConfig();const ROUNDS=config.rounds;const APP=SHELL(config);';
+}
 export function setup({teacher=true,stored=new Map(),enabled=false}={}){
  const body=new Element('body'),submitted=[];
  const c=vm.createContext({document:{body,getElementById:id=>body.querySelector('#'+id)},window:{},localStorage:{getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)},sessionStorage:{setItem(){}},TEACHER:{remembered:()=>teacher,remember(){}},YBS:{enabled:()=>enabled,profile:()=>null,guest(){},button(){},flush(){},status(){},submit:x=>submitted.push(x)}});
  const run=s=>vm.runInContext(s,c,{timeout:5000});
- run(read('assets/shell.js')+'\n'+source());
+ run(read('assets/xp.js')+'\n'+source({shell:true}));
  return {run,body,stored,submitted,get:id=>body.querySelector('#'+id),generate:(r,n)=>plain(run(`Q.generate(${r},${n})`))};
 }
 export function model(){const c=vm.createContext({SHELL:cfg=>cfg});vm.runInContext(source()+';globalThis.model=SheetModel',c);return c.model;}

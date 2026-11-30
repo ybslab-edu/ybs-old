@@ -35,7 +35,7 @@ before(async()=>{
     if(coursePages.includes(path))return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(await readFile(new URL('..'+path,import.meta.url)));
     if(/^\/115-g9\/me\/(?:me|me-teacher)\.js$/.test(path))return res.writeHead(200,{'Content-Type':'text/javascript'}).end(await readFile(new URL('..'+path,import.meta.url)));
     if(path==='/assets/vendor/xlsx-0.20.3.full.min.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(await readFile(new URL('../assets/vendor/xlsx-0.20.3.full.min.js',import.meta.url)));
-    if(/^\/assets\/[\w.-]+\.(?:js|css|svg)$/.test(path)) {
+    if(/^\/(?:assets\/[\w.-]+\.(?:js|mjs|css|svg)|shared\/(?:activity-(?:flow|shell)\.(?:mjs|css)|activities\/u2-06\/[\w.-]+\.(?:mjs|css)))$/.test(path)) {
       try{return res.writeHead(200,{'Content-Type':path.endsWith('.css')?'text/css':path.endsWith('.svg')?'image/svg+xml':'text/javascript'}).end(await readFile(new URL('..'+path,import.meta.url)));}catch{return res.writeHead(404).end();}
     }
     if(!/^\/(assets\/(fullrev-(?:client|ui|progress|df)\.mjs|xp\.js)|tests\/fixtures\/fullrev\.mjs)$/.test(path))return res.writeHead(404).end();

@@ -80,6 +80,13 @@ def ctx_of(b):
     return c
 
 
+def swap_identity(pg):
+    # 頁首已將換人按鈕放進帳號選單；先走實際可見的選單入口。
+    if not pg.locator('#b-swap').is_visible():
+        pg.click('#account-toggle')
+    pg.click('#b-swap')
+
+
 def login_student(pg):
     """只使用 mock 的合成帳號，透過頁面登入並確認班座。"""
     pg.fill('#g-gbtn input[name=a]', '1100123')
@@ -289,7 +296,7 @@ def guest_cycle(b):
         wait_evaluate(pg, "JSON.parse(localStorage.getItem('ybslab:guest:115-g9')).queue.length === 0")
         manual(1)
         assert pg.evaluate('__authCalls') == [], '同班座重新整理不重登'
-        pg.click('#b-swap'); manual(2)
+        swap_identity(pg); manual(2)
         wait_evaluate(pg, "JSON.parse(sessionStorage.getItem('ybslab:guest-identity')).seat === 2")
         assert pg.evaluate('__authCalls') == ['signOut', 'anonymous'], '換成 999 班 2 號：應先登出再匿名登入'
         pg.evaluate('__firebaseMock.plan.push({code:"unavailable"})')
@@ -431,7 +438,7 @@ with sync_playwright() as p:
                   and w[-1][1]['activity'] == week and w[-1][1]['termWeek'] == week + 6 and '已上傳' in up)
         ok = ok and w[-1][1]['round'] == 0 and w[-1][1]['tries'] == 1 and pg.evaluate(f"JSON.parse(localStorage.getItem('it9:w{week}:917-5')).mask === 1")
         fail += not ok; print(('OK  ' if ok else 'FAIL'), f'{ACTIVITY_DIRS[week]} login/upload', who, w[-1][0] if w else None, up)
-        pg.click('#b-swap')
+        swap_identity(pg)
         ok = pg.locator('#g-login').is_visible() and not pg.locator('#g-form').is_visible() and pg.evaluate('YBS.profile() === null')
         pg.click('#g-manual')
         ok = ok and pg.locator('#g-form').is_visible() and not pg.locator('#g-login').is_visible()
@@ -468,7 +475,7 @@ with sync_playwright() as p:
             # u2-03 的開放遮罩保留；只驗證其 gate，不操作教師通行碼。
             if week != 5:
                 pg.fill('#in-cls', '917'); pg.fill('#in-seat', '5'); pg.click('#g-next'); pg.click('#g-go')
-                pg.click('#b-swap')
+                swap_identity(pg)
                 ok = ok and pg.locator('#g-form').is_visible() and not errs
             fail += not ok; print(('OK  ' if ok else 'FAIL'), f'{ACTIVITY_DIRS[week]} fallback/{mode}', errs[:1]); c.close()
     code = os.environ.get('YBS_TEACHER_CODE')

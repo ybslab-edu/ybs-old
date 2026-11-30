@@ -2,10 +2,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import vm from 'node:vm';
+import {source as u206Source} from './fixtures/u2-06-sheet.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 for(const dir of ['u2-03','u2-04','u2-05','u2-06','u2-07'])test(dir+' 每關多種子拆步驟使用題目內容、保留資料且不列最終答案',()=>{
  const c=vm.createContext({SHELL:cfg=>cfg,console});
- vm.runInContext(read('assets/shell.js').slice(read('assets/shell.js').indexOf('const PICK ='))+'\n'+[...read('115-g9/'+dir+'/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n')+'\nglobalThis.rounds=ROUNDS;',c);
+ vm.runInContext(read('assets/shell.js').slice(read('assets/shell.js').indexOf('const PICK ='))+'\n'+(dir==='u2-06'?u206Source():[...read('115-g9/'+dir+'/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'))+'\nglobalThis.rounds=ROUNDS;',c);
  for(const [index,r] of c.rounds.entries())for(let seed=1;seed<=30;seed++){
   let state=seed,calls=0;const rnd=()=>{if(++calls>100000)throw Error('產題超過上限');state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296};
   const i=r.gen(rnd),before=JSON.stringify(i),text=r.steps(i);
@@ -224,7 +225,7 @@ for(const dir of ['u0-01','u1-02','u1-03','u1-04','u1-05','u1-06','u2-01'])test(
  const document={getElementById:()=>node,addEventListener(){},body:node};
  const c=vm.createContext({SHELL:cfg=>cfg,console,document});
  const shell=read('assets/shell.js');
- vm.runInContext(shell.slice(shell.indexOf('const PICK ='))+'\n'+[...read('115-g9/'+dir+'/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n')+'\nthis.rounds=APP.rounds;this.originals=ROUNDS;',c);
+ vm.runInContext(shell.slice(shell.indexOf('const PICK ='))+'\n'+(dir==='u2-06'?u206Source():[...read('115-g9/'+dir+'/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'))+'\nthis.rounds=APP.rounds;this.originals=ROUNDS;',c);
  for(const [index,r] of c.rounds.entries())for(let seed=1;seed<=30;seed++){
   let state=seed,calls=0;const rnd=()=>{if(++calls>100000)throw Error('產題超過上限');state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296};
   assert.equal(typeof r.steps,'function',r.name+' 缺少 steps');
@@ -308,7 +309,7 @@ for(const dir of readdirSync(new URL('../115-g9/',import.meta.url)).filter(d=>/^
   node.querySelector=()=>node;node.querySelectorAll=()=>[];node.previousElementSibling=node;
   const c=vm.createContext({SHELL:cfg=>cfg,console,document:{getElementById:()=>node,addEventListener(){},body:node}});
   const shell=read('assets/shell.js');
-  vm.runInContext(shell.slice(shell.indexOf('const PICK ='))+'\n'+[...read('115-g9/'+dir+'/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n')+'\nthis.rounds=APP.rounds;',c);
+  vm.runInContext(shell.slice(shell.indexOf('const PICK ='))+'\n'+(dir==='u2-06'?u206Source():[...read('115-g9/'+dir+'/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'))+'\nthis.rounds=APP.rounds;',c);
   let captured;
   c.captureClassify=(_el,items,labels)=>{
    captured={items,labels};let answers=items.map(()=>null);

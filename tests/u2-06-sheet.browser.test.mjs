@@ -15,8 +15,8 @@ before(async()=>{
   let path=new URL(req.url,'http://127.0.0.1').pathname;if(path.endsWith('/'))path+='index.html';const file=resolve(root,'.'+path);if(!file.startsWith(root+sep))throw Error('outside root');
   let data=readFileSync(file);const ext=extname(path);
   if(ext==='.html')data=Buffer.from(data.toString().replace(/<link[^>]+https:\/\/fonts\.googleapis\.com[^>]*>/g,''));
-  if(path==='/assets/shell.css')data=Buffer.from(data.toString().replace(/^@import.*$/gm,''));
-  res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.png':'image/png','.jpg':'image/jpeg'})[ext]||'application/octet-stream');res.end(data);
+  if(ext==='.css')data=Buffer.from(data.toString().replace(/^@import.*$/gm,''));
+  res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.png':'image/png','.jpg':'image/jpeg'})[ext]||'application/octet-stream');res.end(data);
  }catch{res.statusCode=404;res.end();}});
  base = await previewBase(server);
  browser=await chromium.launch({headless:true});
@@ -160,7 +160,7 @@ test('四關師生文案：任務兩行、共用聲明預設折疊且操作區�
     await page.evaluate(r=>APP.load(r),r);
     assert.deepEqual(await page.locator('#says .tk > b').allTextContents(),['現在','要做到']);
     assert.equal(await page.locator('#says .tip').count(),0);
-    assert.deepEqual(await page.locator('#says .tk > span').allTextContents(),await page.evaluate(r=>[ROUNDS[r].now,ROUNDS[r].goal],r));
+    assert.deepEqual(await page.locator('#says .tk > span').allTextContents(),await page.evaluate(r=>[APP.rounds[r].now,APP.rounds[r].goal],r));
     assert.equal(await page.locator('.quest-note > p').count(),0);
     const details=page.locator('.quest-note > details');assert.equal(await details.getAttribute('open'),null);
     const declaration=details.locator('p').first();assert.equal(await declaration.isVisible(),false);
