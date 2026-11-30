@@ -374,10 +374,12 @@ const shellCreateXP = s => {
   }
   async function refresh() {
     if (!owner || typeof YBS.firebaseSession !== 'function') return;
+    if (document.hidden) { refreshPending = true; return; }
     const uid = owner, current = generation, request = ++readGeneration, version = refreshVersion;
     try {
       const {db, auth} = await YBS.firebaseSession();
       if (current !== generation || auth.currentUser?.uid !== uid) return;
+      if (document.hidden) { refreshPending = true; return; }
       // 僅查目前帳號自己的 attempts；不用教師路徑或 guestAttempts。
       const result = await db.collection('ybsCourses/' + course + '/attempts').where('uid', '==', uid).get();
       if (current !== generation || request !== readGeneration || !s.ident || s.teacher || YBS.profile()?.uid !== uid || auth.currentUser?.uid !== uid) return;
@@ -393,7 +395,7 @@ const shellCreateXP = s => {
     if (!owner || YBS.profile()?.uid !== owner || !s.ident || s.teacher) return;
     if (completed) { refreshPending = true; refreshAttempts = 0; refreshVersion++; }
     // 初次刷新加最多 5 次補讀；只沿用 flush 的 tick／online 狀態通知。
-    if (!refreshPending || refreshing || refreshAttempts >= 6) return;
+    if (document.hidden || !refreshPending || refreshing || refreshAttempts >= 6) return;
     refreshAttempts++;
     const task = refresh(); refreshing = task;
     task.finally(() => { if (refreshing === task) refreshing = null; });

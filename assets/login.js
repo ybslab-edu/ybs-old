@@ -480,15 +480,20 @@ const YBS = (() => {
   // 只有有待送紀錄才在開頁時載入 SDK；教師頁不背景匿名登入。
   const guestPage = !/\/teacher(?:\/|$)/.test(location.pathname);
   if (enabled() && guestPage && readGuest().queue.length) Promise.resolve().then(flushGuest).catch(guestWarn);
-  setInterval(() => { if (guestPage && !profile) void flushGuest(); }, 60000);
+  setInterval(() => { if (!document.hidden && guestPage && !profile) void flushGuest(); }, 60000);
   window.addEventListener('online', () => { if (guestPage && !profile) return flushGuest(); });
   window.addEventListener('offline', () => {
     if (guestPage && !profile && readGuest().queue.length) guestStatus('guest-pending');
   });
   // 舊版（Apps Script）曾把帳號存在 localStorage：清掉
   try { Object.keys(localStorage).filter(k => k.indexOf('ybslab:me:') === 0 || k === 'ybslab:queue').forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('ybslab:login'); } catch (e) { /* 舊版快取清理不影響目前的分頁登入。 */ }
-  setInterval(() => { if (profile) flush(); }, 60000);
+  setInterval(() => { if (!document.hidden && profile) flush(); }, 60000);
   window.addEventListener('online', () => { if (profile) flush(); });
+  window.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (profile) void flush();
+    else if (guestPage) { guestRetryAt = 0; void flushGuest(); }
+  });
   window.addEventListener('storage', event => {
     if (event.key !== LOGOUT_KEY) return;
     revokeAccount();
