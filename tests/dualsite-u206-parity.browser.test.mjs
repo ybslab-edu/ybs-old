@@ -34,7 +34,7 @@ async function harness(t,{cloud=false,fixedSite=null}={}){
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>{server.closeAllConnections();server.close(r);}));
  const base='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true});t.after(()=>browser.close());
  async function open(site,width=1280,dir='u2-06'){
-  const context=await browser.newContext({serviceWorkers:'block',viewport:{width,height:({360:800,768:1024,1280:900})[width]},reducedMotion:'reduce'});t.after(()=>context.close());
+  const context=await browser.newContext({serviceWorkers:'block',deviceScaleFactor:1,viewport:{width,height:({360:800,768:1024,1280:900})[width]},reducedMotion:'reduce'});t.after(()=>context.close());
   await context.route('**/*',async route=>{const url=new URL(route.request().url());
    if(cloud&&url.origin==='https://www.gstatic.com'&&url.pathname.startsWith('/firebasejs/'))return route.fulfill({contentType:'text/javascript',body:url.pathname.endsWith('firebase-app-compat.js')?await readFile(join(root,'tools/dev/firebase-mock.js'),'utf8'):'// mock SDK'});
    return url.origin===base?route.continue():route.abort();
@@ -42,6 +42,7 @@ async function harness(t,{cloud=false,fixedSite=null}={}){
   const page=await context.newPage(),errors=[];page.setDefaultTimeout(5000);page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
   await page.clock.setFixedTime(new Date('2026-11-30T12:00:00+08:00'));
   await page.goto(base+(cloud?'':'/'+site)+'/ybs-old/115-g9/'+dir+'/index.html',{timeout:30000});
+  await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}html{scroll-behavior:auto!important}'});
   await page.waitForFunction(()=>window.syntheticXPReady===true);
   if(cloud){
    await page.locator('#g-gbtn input[name=a]').fill('1100123');await page.locator('#g-gbtn input[name=p]').fill('CGJHa123456789');await page.locator('#g-gbtn button').click();
@@ -65,12 +66,30 @@ async function state(page){return page.evaluate(()=>{
  focus:document.activeElement?.id,scroll:scrollY,answer:APP.handle.get()
 };});}
 async function same(a,b){const x=await state(a),y=await state(b);const different=Object.keys(x).filter(k=>JSON.stringify(x[k])!==JSON.stringify(y[k]));assert.equal(different.length,0,'differing state fields: '+different.join(','));}
-// Offscreen sticky cells can rasterize differently on the first full-page
-// capture. Each page must independently settle; cross-site equality stays exact.
+// Settle fonts and geometry before any capture, including offscreen sticky cells.
+async function settleLayout(page){
+ await page.evaluate(async()=>{
+  await document.fonts.ready;
+  await Promise.all([...document.images].map(image=>image.decode().catch(()=>{})));
+  let previous='',stable=0;
+  for(let frame=0;frame<120;frame++){
+   await new Promise(resolve=>requestAnimationFrame(resolve));
+   const current=JSON.stringify([scrollX,scrollY,document.documentElement.scrollWidth,document.documentElement.scrollHeight,
+    ...[...document.querySelectorAll('body *')].map(el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];})]);
+   stable=current===previous?stable+1:0;
+   if(stable===4)return;
+   previous=current;
+  }
+  throw Error('layout must settle before screenshots');
+ });
+}
+const screenshotOptions={timeout:30000,animations:'disabled',caret:'hide',scale:'css'};
+// Independent page stability never retries a failed cross-site comparison.
 async function stableShot(page,options){
- let previous=await page.screenshot({timeout:30000,...options});
+ await settleLayout(page);
+ let previous=await page.screenshot({...screenshotOptions,...options});
  for(let captures=2;captures<=4;captures++){
-  const current=await page.screenshot({timeout:30000,...options});
+  const current=await page.screenshot({...screenshotOptions,...options});
   if(current.equals(previous))return {bytes:current,captures};
   previous=current;
  }
@@ -131,7 +150,7 @@ test('installed /ybs-old/ equals a38519a in DOM, controls, feedback, hints/demo,
   }
   await a.close();await b.close();
  }
- await writeFile(join(shots,'u206-evidence.json'),JSON.stringify({baseline:'a38519a30a15e774046b73b2641290dbfdeced6d',sourceCommit:'c9bff6b9f741e6a7957d52b06513e3773f7bd367',viewports:[[360,800],[768,1024],[1280,900]],pairs:evidence},null,2)+'\n');
+ await writeFile(join(shots,'u206-evidence.json'),JSON.stringify({baseline:'a38519a30a15e774046b73b2641290dbfdeced6d',sourceCommit:'18f63397135b713a6f4442db1454239656328a92',deviceScaleFactor:1,animations:'disabled',caret:'hide',viewports:[[360,800],[768,1024],[1280,900]],pairs:evidence},null,2)+'\n');
  console.log('behavioral parity: 3 widths × 4 rounds × initial/wrong/demo/return/next/completed; no DOM/control/focus/scroll differences');
 });
 
@@ -146,14 +165,14 @@ test('three other activities retain exact DOM, behavior and pixels at three widt
   });
   await same(a,b);
   await a.mouse.move(0,0);await b.mouse.move(0,0);
-  const left=await a.screenshot({timeout:30000,fullPage:true}),right=await b.screenshot({timeout:30000,fullPage:true});
+  const left=(await stableShot(a,{fullPage:true})).bytes,right=(await stableShot(b,{fullPage:true})).bytes;
   assert.equal(right.equals(left),true,dir+' initial full-page PNG must match');
   if(process.env.OLDO1_SHOTS){
    const {writeFile}=await import('node:fs/promises'),out=join(process.env.OLDO1_SHOTS,'other-pages');await mkdir(out,{recursive:true});
    await writeFile(join(out,`${dir}-${width}-baseline.png`),left);await writeFile(join(out,`${dir}-${width}-candidate.png`),right);
   }
   for(const page of [a,b])await page.evaluate(async()=>{APP.handle.fill();await document.querySelector('#b-send').onclick();});
-  await same(a,b);assert.equal((await b.screenshot({timeout:30000,fullPage:true})).equals(await a.screenshot({timeout:30000,fullPage:true})),true,dir+' submitted pixels must match');
+  await same(a,b);assert.equal((await stableShot(b,{fullPage:true})).bytes.equals((await stableShot(a,{fullPage:true})).bytes),true,dir+' submitted pixels must match');
   await a.close();await b.close();
  }
  console.log('other activities: u2-04/u2-05/u2-07 × 360/768/1280px; initial/submission state and pixels identical');

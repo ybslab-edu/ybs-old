@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {posix} from 'node:path';
+import {execFileSync} from 'node:child_process';
 import {Element} from './activity-dom.mjs';
 export const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 export const plain=x=>JSON.parse(JSON.stringify(x));
@@ -28,11 +29,15 @@ export function source({shell=false}={}){
   'const SheetModel=__load("shared/activities/u2-06/generator-check.mjs").SheetModel;const Q=SheetModel;\n'+
   'const config=__load("assets/dualsite-u206-local.mjs").localConfig();const ROUNDS=config.rounds;const APP=SHELL(config);';
 }
-export function setup({teacher=true,stored=new Map(),enabled=false}={}){
+export function setup({teacher=true,stored=new Map(),enabled=false,baseline=false}={}){
  const body=new Element('body'),submitted=[];
  const c=vm.createContext({document:{body,getElementById:id=>body.querySelector('#'+id)},window:{},localStorage:{getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)},sessionStorage:{setItem(){}},TEACHER:{remembered:()=>teacher,remember(){}},YBS:{enabled:()=>enabled,profile:()=>null,guest(){},button(){},flush(){},status(){},submit:x=>submitted.push(x)}});
  const run=s=>vm.runInContext(s,c,{timeout:5000});
- run(read('assets/xp.js')+'\n'+source({shell:true}));
+ if(baseline){
+  const original=path=>execFileSync('git',['show','a38519a:'+path],{cwd:new URL('../..',import.meta.url),encoding:'utf8'});
+  const inline=original('115-g9/u2-06/index.html').match(/<script>([\s\S]*?)<\/script>/)[1];
+  run(read('assets/xp.js')+'\n'+original('assets/shell.js')+'\n'+inline);
+ }else run(read('assets/xp.js')+'\n'+source({shell:true}));
  return {run,body,stored,submitted,get:id=>body.querySelector('#'+id),generate:(r,n)=>plain(run(`Q.generate(${r},${n})`))};
 }
 export function model(){const c=vm.createContext({SHELL:cfg=>cfg});vm.runInContext(source()+';globalThis.model=SheetModel',c);return c.model;}

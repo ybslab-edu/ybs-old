@@ -57,6 +57,31 @@ test('D12 操作 UI：錯標題及錯篩選均不顯示圖表、圖例或錯標�
  }
  h.get('tb-ans').click();assert.equal(h.run('Q.check(APP.inst,APP.handle.get())'),true);
 });
+test('本機製圖與 a38519a：五種回饋分支順序、同步顯示時機及後續狀態完全相同',async()=>{
+ const original=setup({baseline:true}),installed=setup();
+ const instance=original.generate(3,7);
+ for(const h of [original,installed]){
+  h.run('ROUNDS[3].gen=()=>('+JSON.stringify(instance)+');APP.load(3)');
+ }
+ const snapshot=h=>({status:h.get('sheet-status').textContent,chart:h.get('chart-output').outerHTML,
+  answer:plain(h.run('APP.handle.get()')),disabled:h.get('chart-make').disabled===true,
+  send:h.get('b-send').disabled===true,fields:['percent','priority','rationale'].map(id=>h.get(id).value)});
+ const cases=[
+  ['filter',h=>{h.get('filter-clear').click();h.get('chart-source').value='';h.get('chart-title').value='';},/套用篩選/],
+  ['source',h=>{h.get('chart-source').value='';h.get('chart-title').value='';},/來源|原始表單/],
+  ['title',h=>{h.get('chart-title').value='';h.get('stat-0').value='-1';h.get('stat-0').oninput();},/標題/],
+  ['stats',h=>{h.get('stat-0').value='-1';h.get('stat-0').oninput();},/非負整數/],
+  ['ready',()=>{},/已依目前填寫/]
+ ];
+ for(const [name,alter,feedback] of cases){
+  const pending=[];
+  for(const h of [original,installed]){h.get('tb-ans').click();alter(h);pending.push(h.get('chart-make').onclick());}
+  assert.match(installed.get('sheet-status').textContent,feedback,name+' feedback is synchronous');
+  assert.equal(JSON.stringify(snapshot(installed))===JSON.stringify(snapshot(original)),true,name+' immediate state');
+  await Promise.all(pending);
+  assert.equal(JSON.stringify(snapshot(installed))===JSON.stringify(snapshot(original)),true,name+' settled state');
+ }
+});
 test('學生新舊本機進度隔離、每關兩組後才送既有欄位、重送不新增、重新登入還原新版',async()=>{
  const key='it9:w8:999-1',old=JSON.stringify({mask:15,tries:[1,2,3,4,0,0],time:1}),stored=new Map([[key,old]]),h=setup({teacher:false,stored,enabled:true});
  h.get('in-cls').value='999';h.get('in-seat').value='1';h.get('g-go').click();assert.equal(h.body.querySelectorAll('#rounds .passed').length,0);assert.match(h.get('who').textContent,/999/);

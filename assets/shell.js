@@ -328,6 +328,7 @@ const shellHighlightQuestion = ($, previous) => {
 const shellCreateXP = s => {
   const {cfg, $, esc} = s;
   let owner = null, cloud = [], ready = false, generation = 0, readGeneration = 0;
+  let refreshPending = false, refreshAttempts = 0, refreshVersion = 0, refreshing = null;
   const pending = new Map();
   const course = cfg.course || '115-g9';
   const catalog = () => typeof ACTIVITIES === 'undefined' ? [] : ACTIVITIES.filter(a => a.course === course).map(a => ({...a,
@@ -366,16 +367,19 @@ const shellCreateXP = s => {
     el.innerHTML = '<p class="xp-detail">本關 XP：' + bits.join('、') + '</p>' + card;
   }
   function stop() {
+    refreshPending = false; refreshAttempts = 0; refreshVersion++; refreshing = null;
     generation++; readGeneration++; owner = null; ready = false; cloud = []; pending.clear();
     if ($('xp-header')) $('xp-header').hidden = true;
     $('xp-detail').hidden = true; $('xp-login-hint').hidden = true;
   }
   async function refresh() {
     if (!owner || typeof YBS.firebaseSession !== 'function') return;
-    const uid = owner, current = generation, request = ++readGeneration;
+    if (document.hidden) { refreshPending = true; return; }
+    const uid = owner, current = generation, request = ++readGeneration, version = refreshVersion;
     try {
       const {db, auth} = await YBS.firebaseSession();
       if (current !== generation || auth.currentUser?.uid !== uid) return;
+      if (document.hidden) { refreshPending = true; return; }
       // 僅查目前帳號自己的 attempts；不用教師路徑或 guestAttempts。
       const result = await db.collection('ybsCourses/' + course + '/attempts').where('uid', '==', uid).get();
       if (current !== generation || request !== readGeneration || !s.ident || s.teacher || YBS.profile()?.uid !== uid || auth.currentUser?.uid !== uid) return;
@@ -383,8 +387,18 @@ const shellCreateXP = s => {
       if (result.metadata?.fromCache !== false) return;
       cloud = result.docs.map(d => ({...d.data(), course})).filter(r => r.uid === uid);
       s.restoreCloudProgress(cloud);
+      if (version === refreshVersion) refreshPending = false;
       ready = true; render(); renderPass();
     } catch { /* 讀取失敗保留已確認紀錄；首次讀取仍等待雲端，不顯示假 0。 */ }
+  }
+  function sync(completed) {
+    if (!owner || YBS.profile()?.uid !== owner || !s.ident || s.teacher) return;
+    if (completed) { refreshPending = true; refreshAttempts = 0; refreshVersion++; }
+    // 初次刷新加最多 5 次補讀；只沿用 flush 的 tick／online 狀態通知。
+    if (document.hidden || !refreshPending || refreshing || refreshAttempts >= 6) return;
+    refreshAttempts++;
+    const task = refresh(); refreshing = task;
+    task.finally(() => { if (refreshing === task) refreshing = null; });
   }
   function start() {
     stop();
@@ -406,7 +420,7 @@ const shellCreateXP = s => {
     pending.set(s.ri, {before:ready ? [...cloud] : null});
     return '<div id="xp-pending" class="small">XP 待雲端紀錄確認。</div>';
   }
-  return {start, stop, pass, render, refresh};
+  return {start, stop, pass, render, refresh, sync};
 };
 
 // 管理關卡切換、題目重抽與作答狀態。
@@ -734,11 +748,11 @@ const shellCreateSync = (s) => {
       el.textContent = text;
     }
   }
-  if (typeof YBS !== 'undefined') YBS.status(st => {
+  if (typeof YBS !== 'undefined') YBS.status((st, completed) => {
     if (st === 'relogin' && !s.teacher) {
       state = null; identity = null; s.resetIdentity(); s.showLogin(); return;
     }
-    if (!s.ident) return; state = st; identity = s.ident; renderStatus(); if (st === 'ok') s.xp?.refresh();
+    if (!s.ident) return; state = st; identity = s.ident; renderStatus(); if (completed || st === 'ok' || st === 'pending') s.xp?.sync(completed);
   });
   // 元素延後建立或被重建時重綁按鈕及還原目前身分的提示；不依賴首次查找成功。
   if (window.MutationObserver) new window.MutationObserver(() => {

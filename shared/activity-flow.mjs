@@ -59,7 +59,7 @@ export const shellCreateHints = s => {
         const field = document.createElement('fieldset');
         field.innerHTML = '<legend>另一題示範（已填好）</legend><div class="demo-question">' +
           (r.instruction ? txt(r.instruction, example) : txt(r.now, example) + '<br>' + txt(r.goal, example)) + '</div><div class="demo-stage"></div>';
-        const handle = r.view(example, field.querySelector('.demo-stage'), {changed() {}, attempt() {}, esc});
+        const handle = r.view(example, field.querySelector('.demo-stage'), {changed() {}, attempt() {}, esc,demonstration:true,datasetToken:provided?.datasetToken,previewChart:provided?.previewChart});
         handle.fill(provided?.answer);
         if (!s.adapter && r.check(example, handle.get()) !== true) throw new Error('此關無法自動完成');
         field.disabled = true; box.appendChild(field);
@@ -187,7 +187,9 @@ export const shellCreateRoundFlow = (s) => {
     $('says').innerHTML = r.instruction ? txt(r.instruction, s.inst) : '<span class="tk"><b>現在</b><span>' + txt(r.now, s.inst) + '</span></span><span class="tk"><b>要做到</b><span>' + txt(r.goal, s.inst) + '</span></span>' + (s.teacher && r.tip ? '<span class="tk tip"><b>提示</b><span>' + txt(r.tip, s.inst) + '</span></span>' : '');
     const identity = s.identityGeneration;
     $('stage').innerHTML = ''; s.handle = r.view(s.inst, $('stage'), {
-      changed: () => { if (identity === s.identityGeneration && !s.identityRevoked) changed(); },
+      isCurrent:()=>identity===s.identityGeneration&&!s.identityRevoked&&s.isIdentityCurrent?.()!==false,
+      onError:error=>s.onError?.(error),
+      changed: () => { if (identity === s.identityGeneration && !s.identityRevoked) s.changed(); },
       attempt: () => { if (identity === s.identityGeneration && !s.identityRevoked) attempt(); }, esc });
     shellHighlightQuestion($, previousNumbers);
     renderStreak(); changed(); s.renderHints?.();
@@ -279,4 +281,3 @@ export const shellCreateJudging = (s) => {
   }
   return { submit };
 };
-

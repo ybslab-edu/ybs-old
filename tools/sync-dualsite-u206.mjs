@@ -7,8 +7,10 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const sourceCommit = 'c9bff6b9f741e6a7957d52b06513e3773f7bd367';
+const sourceCommit = '18f63397135b713a6f4442db1454239656328a92';
 const baselineCommit = 'a38519a30a15e774046b73b2641290dbfdeced6d';
+const legacyShellCommit = 'a0445ecc6b2c7583ae30b1ad13be610e30707b1b';
+const legacyShellDigest = 'ed72005f9f3c442d78a0c79e50042586aea97823f8c6c96da023653405bc3ff1';
 const manifestPath = 'shared/activities/u2-06/generated.json';
 const args = process.argv.slice(2);
 const check = args.at(-1) === '--check';
@@ -24,6 +26,38 @@ const {exportDualsite, sha} = await import(pathToFileURL(join(source, 'tools/exp
 const parent = await mkdtemp(join(tmpdir(), 'oldo1-export-'));
 const output = join(parent, 'overlay');
 const exported = await exportDualsite({output, oldRepo:root});
+// F1 owns teaching code; the installed legacy main owns XP and synchronization.
+// Reconcile these in the generator so no generated file needs a manual edit.
+const legacyShell = await readFile(join(root, 'assets/shell.js'), 'utf8');
+assert.equal(sha(legacyShell), legacyShellDigest, 'legacy shell must match the reviewed main');
+const originalShell = execFileSync('git', ['-C', root, 'show', baselineCommit + ':assets/shell.js'], {encoding:'utf8'});
+const sections = [
+  ['const shellCreateXP =', '// 管理關卡切換、題目重抽與作答狀態。'],
+  ['const shellCreateSync =', '// 常用小工具：亂數挑選']
+];
+function section(text, start, end) {
+  const from = text.indexOf(start), to = text.indexOf(end, from);
+  assert.ok(from >= 0 && to > from, 'legacy section boundaries must exist');
+  return text.slice(from, to);
+}
+let unchangedOriginal = originalShell, unchangedMain = legacyShell;
+let shell = await readFile(join(output, 'old/assets/dualsite-u206-shell.mjs'), 'utf8');
+for (const [start, end] of sections) {
+  const original = section(originalShell, start, end), current = section(legacyShell, start, end);
+  assert.equal(section(shell, start, end), original, 'F1 must preserve the legacy section');
+  shell = shell.replace(original, current);
+  unchangedOriginal = unchangedOriginal.replace(original, '');
+  unchangedMain = unchangedMain.replace(current, '');
+}
+assert.equal(unchangedMain, unchangedOriginal, 'main changes outside XP/sync require explicit integration');
+const htmlPath = '115-g9/u2-06/index.html';
+let html = await readFile(join(output, 'old', htmlPath), 'utf8');
+html = html.replace('login.js?v=20261121pr8', 'login.js?v=20261130hidden1')
+  .replace('dualsite-u206-shell.mjs"', 'dualsite-u206-shell.mjs?v=20261130hidden1&u206=20261127sheet2"');
+for (const [path, bytes] of [['assets/dualsite-u206-shell.mjs', shell], [htmlPath, html]]) {
+  await writeFile(join(output, 'old', path), bytes);
+  exported.generated['old/' + path] = sha(bytes);
+}
 const files = Object.fromEntries(Object.entries(exported.generated)
   .filter(([path]) => path.startsWith('old/'))
   .map(([path, digest]) => [path.slice(4), digest]));
@@ -34,6 +68,8 @@ const manifest = {
   sourceCommit,
   exporter: 'tools/export-dualsite.mjs',
   baselineCommit,
+  legacyShellCommit,
+  legacyShellDigest,
   canonicalDigest: exported.canonicalDigest,
   files
 };

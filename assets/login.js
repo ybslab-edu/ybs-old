@@ -244,7 +244,7 @@ const YBS = (() => {
     if (!fb.auth.currentUser || fb.auth.currentUser.uid !== profile.uid) { onStatus('relogin'); return; }
     busy = true;
     // 每筆在本次 flush 最多嘗試一次；失敗留給 60 秒／online 重試。
-    const attempted = new Set();
+    const attempted = new Set(), completed = new Set();
     try {
       onStatus('sending');
       while (enabled() && profile) {
@@ -277,13 +277,14 @@ const YBS = (() => {
           if (ref && e && e.code === 'permission-denied') { try { done = (await ref.get()).exists; } catch (e2) { /* 無法確認既有紀錄，保留待送並回報 pending。 */ } }
         }
         // 只刪除實際完成的物件，保留途中新增（包含同關重新提交）的項目。
-        if (done) setQ(getQ().filter(y => y !== x));
+        if (done) { setQ(getQ().filter(y => y !== x)); completed.add(me.uid); }
       }
     } finally {
       busy = false;
       if (profile) {
         const pending = getQ().some(x => x.uid === profile.uid);
-        onStatus(pending ? (!fb.auth.currentUser || fb.auth.currentUser.uid !== profile.uid ? 'relogin' : 'pending') : 'ok');
+        // 狀態顯示維持原樣；另告知本輪是否確認完成目前帳號的待送紀錄。
+        onStatus(pending ? (!fb.auth.currentUser || fb.auth.currentUser.uid !== profile.uid ? 'relogin' : 'pending') : 'ok', completed.has(profile.uid));
       }
     }
   }
@@ -479,15 +480,20 @@ const YBS = (() => {
   // 只有有待送紀錄才在開頁時載入 SDK；教師頁不背景匿名登入。
   const guestPage = !/\/teacher(?:\/|$)/.test(location.pathname);
   if (enabled() && guestPage && readGuest().queue.length) Promise.resolve().then(flushGuest).catch(guestWarn);
-  setInterval(() => { if (guestPage && !profile) void flushGuest(); }, 60000);
+  setInterval(() => { if (!document.hidden && guestPage && !profile) void flushGuest(); }, 60000);
   window.addEventListener('online', () => { if (guestPage && !profile) return flushGuest(); });
   window.addEventListener('offline', () => {
     if (guestPage && !profile && readGuest().queue.length) guestStatus('guest-pending');
   });
   // 舊版（Apps Script）曾把帳號存在 localStorage：清掉
   try { Object.keys(localStorage).filter(k => k.indexOf('ybslab:me:') === 0 || k === 'ybslab:queue').forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('ybslab:login'); } catch (e) { /* 舊版快取清理不影響目前的分頁登入。 */ }
-  setInterval(() => { if (profile) flush(); }, 60000);
+  setInterval(() => { if (!document.hidden && profile) flush(); }, 60000);
   window.addEventListener('online', () => { if (profile) flush(); });
+  window.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (profile) void flush();
+    else if (guestPage) { guestRetryAt = 0; void flushGuest(); }
+  });
   window.addEventListener('storage', event => {
     if (event.key !== LOGOUT_KEY) return;
     revokeAccount();
