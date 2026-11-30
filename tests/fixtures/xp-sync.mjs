@@ -34,15 +34,17 @@ export async function setupXP({sources = {}, history = 1} = {}) {
   vm.runInContext(sessionFirebase, context);
   const mock = context.__sessionMock, db = context.firebase.apps[0].firestore();
   context.firebase.firestore.FieldValue.serverTimestamp = () => at;
+  const control = {fail:() => false, hold:null, failRead:false, cache:false, holdRead:null};
   db.collection = path => ({where(field, op, owner) {
-    assert.deepEqual([path, field, op, owner], ['ybsCourses/115-g9/attempts', 'uid', '==', uid]);
+    assert.deepEqual([path, field, op, owner], ['ybsCourses/115-g9/attempts', 'uid', '==', context.api.profile().uid]);
     return {async get() {
-      queries.push({path, documents:records.length});
-      return {metadata:{fromCache:false}, docs:records.map(data => ({data:() => ({...data})}))};
+      queries.push({path, owner, documents:records.length});
+      if (control.holdRead) await control.holdRead;
+      if (control.failRead) throw Error('synthetic read failure');
+      return {metadata:{fromCache:control.cache}, docs:records.filter(r => r.uid === owner).map(data => ({data:() => ({...data})}))};
     }};
   }});
   const doc = db.doc;
-  const control = {fail:() => false, hold:null};
   db.doc = path => {
     const ref = doc(path);
     return {...ref, async set(data) {
@@ -64,6 +66,12 @@ export async function setupXP({sources = {}, history = 1} = {}) {
   await settle();
   const display = () => ['xp-level','xp-total','xp-title','xp-next'].map(id => el(id).textContent);
   return {api:context.api, mock, control, queries, el, display,
+    async online() { await events.get('online')(); await settle(); },
+    async switchAccount() {
+      await mock.auth.signInWithEmailAndPassword('cgjh9990002@ybslab-edu.github.io');
+      await settle();
+      el('g-isme').click(); await settle();
+    },
     async tick() { for (const fn of timers) await fn(); await settle(); },
     async pass(round) {
       vm.runInContext('APP.load(' + round + ')', context);
