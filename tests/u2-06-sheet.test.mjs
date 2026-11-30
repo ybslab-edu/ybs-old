@@ -100,7 +100,11 @@ test('D14 現行第四關等價範例：原2～6列，1/2/2，20/40/40，4/1/0�
 });
 test('只用活動資源與既有框架、固定ID版本、空白為空值、CSS限作用域且無新色碼',()=>{
  const html=read('115-g9/u2-06/index.html'),js=source(),css=read('115-g9/u2-06/activity.css');
- assert.match(js,/week:8/);assert.match(js,/progressVersion:Q.VERSION/);assert.match(html,/const SheetModel/);
+ assert.match(js,/week:8/);assert.match(js,/progressVersion:'sheet-v2'/);
+ const c=vm.createContext({SHELL:cfg=>cfg});vm.runInContext(js+';globalThis.cfg=APP;',c);
+ assert.equal(c.cfg.week,8);assert.equal(c.cfg.progressVersion,Q.VERSION);
+ assert.match(html,/import \{localConfig\} from "\.\.\/\.\.\/assets\/dualsite-u206-local.mjs"/);
+ assert.match(html,/type="module"/);assert.doesNotMatch(html,/const SheetModel|shell\.js\?/);
  assert.doesNotMatch(html+js,/備用素材|國中組|高中組|Google API|fetch\(/);assert.doesNotMatch(css,/#[0-9a-f]{3,8}\b/i);
  assert.doesNotMatch(css,/^body|^:root/m);assert.match(js,/虛構示意資料/);
 });

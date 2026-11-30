@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import vm from 'node:vm';
+import {source as u206Source} from './fixtures/u2-06-sheet.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=read('115-g9/u1-05/index.html');
 const page=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).join('\n');
@@ -138,8 +139,8 @@ test('其餘使用預設選項的 27 頁，沿用兩次送出、錯答保留累�
   for(const dir of readdirSync(new URL('../115-g9/',import.meta.url))){
     if(['u1-05','u1-06','u2-01'].includes(dir)||!/^u\d+-\d+$/.test(dir))continue;
     const source=read('115-g9/'+dir+'/index.html');
-    if(!source.includes('assets/shell.js?'))continue;
-    const scripts=[...source.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).join('\n');
+    if(!/assets\/(?:shell\.js|dualsite-u206-shell\.mjs)/.test(source))continue;
+    const scripts=dir==='u2-06'?u206Source():[...source.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).join('\n');
     const context=vm.createContext({});
     vm.runInContext(read('assets/shell.js').replace('const SHELL =','const sharedShell =')+
       '\nconst SHELL=cfg=>{globalThis.config=cfg};\n'+scripts,context,{timeout:1000});

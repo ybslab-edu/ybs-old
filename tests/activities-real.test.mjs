@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import vm from 'node:vm';
 import {Element} from './fixtures/activity-dom.mjs';
+import {source as u206Source} from './fixtures/u2-06-sheet.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const shell=read('assets/shell.js');
 const seeds=[1,7,42,2026,0x12345678,0x7fffffff,0x80000000,0xffffffff];
@@ -16,10 +17,10 @@ function activity(dir){
   const run=(source,timeout=1000)=>vm.runInContext(source,context,{timeout});
   // 控制 Math.random（自訂活動也會用到），同時限制傳入 gen 的 rnd 呼叫數。
   run(`let state=1,calls=0;function rnd(){if(++calls>100000)throw Error('產題亂數超過 100000 次');state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296}Math.random=rnd;`);
-  run(shell+'\n'+[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'));
+  run(dir==='u2-06'?read('assets/xp.js')+'\n'+u206Source({shell:true}):shell+'\n'+[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'));
   return {run,context};
 }
-const dirs=readdirSync(new URL('../115-g9/',import.meta.url)).filter(d=>/^u\d+-\d+$/.test(d)&&read(`115-g9/${d}/index.html`).includes('assets/shell.js'));
+const dirs=readdirSync(new URL('../115-g9/',import.meta.url)).filter(d=>/^u\d+-\d+$/.test(d)&&/assets\/(?:shell\.js|dualsite-u206-shell\.mjs)/.test(read(`115-g9/${d}/index.html`)));
 test('使用 shell 活動清單完整（新增活動會自動納入）',()=>assert.equal(dirs.length,30));
 for(const dir of dirs){
   test(`${dir}：所有實際 gen/view/fill/get/check，多種子有界產題、正解與錯答`,()=>{

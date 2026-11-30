@@ -9,7 +9,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../',import.meta.url)),origin=previewOrigin;
 const shots=process.env.FONTSIZE_SHOTS_DIR||'/tmp/ybs-fontsize-shots';
 const activities=readdirSync(resolve(root,'115-g9')).filter(dir=>/^u\d+-\d+$/.test(dir))
- .filter(dir=>readFileSync(resolve(root,'115-g9',dir,'index.html'),'utf8').includes('assets/shell.js'));
+ .filter(dir=>/assets\/(?:shell\.js|dualsite-u206-shell\.mjs)/.test(readFileSync(resolve(root,'115-g9',dir,'index.html'),'utf8')));
 const examples=['u2-04','u2-05','u2-06','u2-07'];
 let browser;
 before(async()=>{mkdirSync(shots,{recursive:true});browser=await chromium.launch({headless:true})});
@@ -26,7 +26,7 @@ async function session(width){
    const ext=extname(path);let body=await readPreview(route,path);
    if(ext==='.html')body=Buffer.from(body.toString().replace(/<link[^>]+href=["']https?:\/\/[^>]+>/g,''));
    if(ext==='.css')body=Buffer.from(body.toString().replace(/^@import.*$/gm,''));
-   return route.fulfill({contentType:({'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'})[ext]||'application/octet-stream',body});
+   return route.fulfill({contentType:({'.html':'text/html; charset=utf-8','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'})[ext]||'application/octet-stream',body});
   }catch{return route.fulfill({status:404,body:''})}
  });
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(7000);

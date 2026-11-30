@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import vm from 'node:vm';
 import {Element} from './fixtures/activity-dom.mjs';
+import {source as u206Source} from './fixtures/u2-06-sheet.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const shell=read('assets/shell.js');
 const seeds=[1,7,42,2026,0x12345678,0x7fffffff,0x80000000,0xffffffff];
@@ -16,19 +17,19 @@ function activity(dir){
   const run=(source,timeout=1000)=>vm.runInContext(source,context,{timeout});
   // 控制 Math.random（自訂活動也會用到），同時限制傳入 gen 的 rnd 呼叫數。
   run(`let state=1,calls=0;function rnd(){if(++calls>100000)throw Error('產題亂數超過 100000 次');state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296}Math.random=rnd;`);
-  run(shell+'\n'+[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'));
+  run(dir==='u2-06'?read('assets/xp.js')+'\n'+shell.replace('const SHELL =','const legacySHELL =')+'\n'+u206Source({shell:true}):shell+'\n'+[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'));
   return {run,context};
 }
-const dirs=readdirSync(new URL('../115-g9/',import.meta.url)).filter(d=>/^u\d+-\d+$/.test(d)&&read(`115-g9/${d}/index.html`).includes('assets/shell.js'));
+const dirs=readdirSync(new URL('../115-g9/',import.meta.url)).filter(d=>/^u\d+-\d+$/.test(d)&&/assets\/(?:shell\.js|dualsite-u206-shell\.mjs)/.test(read(`115-g9/${d}/index.html`)));
 
 const coverage={total:0,automatic:0,manual:0};
-for(const dir of dirs)test(dir+' 全關示範隔離：不同題、填答正確、返回保留原題與進度',()=>{
+for(const dir of dirs)test(dir+' 全關示範隔離：不同題、填答正確、返回保留原題與進度',async()=>{
  const {run}=activity(dir);
  run("document.getElementById('in-cls').value='999';document.getElementById('in-seat').value='1';document.getElementById('g-go').click()");
  let automatic=0,manual=0;
  const count=run('APP.rounds.length');
  for(let index=0;index<count;index++){
-  const result=run(`(()=>{
+  const result=await run(`(async()=>{
    const round=APP.rounds[${index}],view=round.view;
    round.view=(inst,el,api)=>{if(el.id==='stage')globalThis.answerChanged=api.changed;return view(inst,el,api)};
    APP.load(${index});
@@ -42,7 +43,7 @@ for(const dir of dirs)test(dir+' 全關示範隔離：不同題、填答正確�
    answerChanged();
    if(document.getElementById('b-send').disabled)throw Error('填答後仍無法送出');
    const r=APP.rounds[${index}],originalCheck=r.check;
-   r.check=()=>false;document.getElementById('b-send').click();r.check=originalCheck;
+   r.check=()=>false;await document.getElementById('b-send').onclick();r.check=originalCheck;
    for(let n=0;n<3;n++)document.getElementById('b-hint').click();
    const original=APP.inst,handle=APP.handle,inst=JSON.stringify(APP.inst),answer=JSON.stringify(handle.get());
    const demoKeys=[],gen=r.gen,demoView=r.view,check=r.check,violations=[],key=i=>shellContentKey(r.questionKey?r.questionKey(i):i);

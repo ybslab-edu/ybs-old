@@ -36,7 +36,7 @@ export async function headerSession(browser,width,state='none'){
    const ext=extname(path);let body=previewPath(url.pathname)==='/header-mock.html'?readFileSync(path):await readPreview(route,path);
    if(ext==='.html')body=Buffer.from(body.toString().replace(/<link[^>]+href=["']https?:\/\/[^>]+>/g,''));
    if(ext==='.css')body=Buffer.from(body.toString().replace(/^@import.*$/gm,''));
-   return route.fulfill({contentType:({'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'})[ext]||'application/octet-stream',body});
+   return route.fulfill({contentType:({'.html':'text/html; charset=utf-8','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'})[ext]||'application/octet-stream',body});
   }catch(error){errors.push(error.message);return route.fulfill({status:404,body:''})}
  });
  await context.addInitScript(()=>{
