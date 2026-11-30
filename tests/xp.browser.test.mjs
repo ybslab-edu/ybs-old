@@ -25,8 +25,8 @@ const YBS={enabled:()=>true,profile:()=>profile,
   whoami:async()=>({ok:true,student:{cls:999,seat:1}}),status:cb=>{status=cb},flush(){},guest(){},logout:()=>{profile=null},
   submit:item=>{window.submissions.push(item)},firebaseSession:async()=>({db,auth})};
 window.submissions=[];
-window.confirmCloud=()=>{loaded=true;resolveRead();status('ok')};
-window.uploadCloud=()=>{for(const item of submissions){if(!records.some(r=>r.activity===item.activity&&r.round===item.round))records.push({uid:profile.uid,activity:item.activity,round:item.round,passedAt:Date.now()})}status('ok')};
+window.confirmCloud=()=>{loaded=true;resolveRead();status('ok',true)};
+window.uploadCloud=()=>{for(const item of submissions){if(!records.some(r=>r.activity===item.activity&&r.round===item.round))records.push({uid:profile.uid,activity:item.activity,round:item.round,passedAt:Date.now()})}status('ok',true)};
 localStorage.setItem('it9:w1:999-1',JSON.stringify({mask:15,tries:[2,2,2,2],time:1}));
 localStorage.setItem('ybs:xp:115-g9:seat:999-1',JSON.stringify({1:{passes:{0:{passedAt:Date.now()}}}}));
 localStorage.setItem('ybs:xp:115-g9:uid:synthetic-one',JSON.stringify({2:{passes:{0:{passedAt:Date.now()}}}}));
@@ -124,7 +124,7 @@ test('登入還原雲端綠勾並保存，只增不減；重新整理及重做�
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('it9:w2:999-1')).mask),4);
   await page.evaluate(()=>{APP.load(2);document.getElementById('b-send').click();document.getElementById('b-next-group').click();document.getElementById('b-send').click()});
   assert.equal(await page.evaluate(()=>submissions.length),0);
-  await page.evaluate(()=>{records=[];status('ok')});
+  await page.evaluate(()=>{records=[];status('ok',true)});
   await page.waitForFunction(()=>document.getElementById('xp-total').textContent==='0 XP');
   assert.equal(await page.locator('#rounds button.passed').count(),1);
   await page.reload();await page.click('#mock-login');await page.click('#g-isme');

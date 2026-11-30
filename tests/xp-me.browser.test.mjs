@@ -69,6 +69,19 @@ async function pageFor(t,options={},suffix='',context){
   t.after(()=>{assert.deepEqual(errors,[]);assert.deepEqual(outside,[])});
   return page;
 }
+test('成長頁空同步狀態不重讀；待送完成才查一次，XP 保持原值', async t => {
+  const page = await pageFor(t);
+  await page.click('#mock-login');
+  await page.waitForFunction(() => document.getElementById('growth').hidden === false);
+  const total = await page.locator('#total').textContent();
+  assert.equal(await page.evaluate(() => meMock.reads.length), 1);
+  await page.evaluate(() => { for (let i = 0; i < 45; i++) meMock.status('ok'); });
+  assert.equal(await page.evaluate(() => meMock.reads.length), 1);
+  assert.equal(await page.locator('#total').textContent(), total);
+  await page.evaluate(() => meMock.status('ok', true));
+  await page.waitForFunction(() => meMock.reads.length === 2 && document.getElementById('status').textContent === '已確認自己的雲端紀錄。');
+  assert.equal(await page.locator('#total').textContent(), total);
+});
 for(const width of [1440,390]){
   test(`未登入密碼眼睛圖示維持小尺寸：${width}px`,async t=>{
     const page=await pageFor(t,{viewport:{width,height:width===390?844:1000}},'?real-login');

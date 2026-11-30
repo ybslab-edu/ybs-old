@@ -244,7 +244,7 @@ const YBS = (() => {
     if (!fb.auth.currentUser || fb.auth.currentUser.uid !== profile.uid) { onStatus('relogin'); return; }
     busy = true;
     // 每筆在本次 flush 最多嘗試一次；失敗留給 60 秒／online 重試。
-    const attempted = new Set();
+    const attempted = new Set(), completed = new Set();
     try {
       onStatus('sending');
       while (enabled() && profile) {
@@ -277,13 +277,14 @@ const YBS = (() => {
           if (ref && e && e.code === 'permission-denied') { try { done = (await ref.get()).exists; } catch (e2) { /* 無法確認既有紀錄，保留待送並回報 pending。 */ } }
         }
         // 只刪除實際完成的物件，保留途中新增（包含同關重新提交）的項目。
-        if (done) setQ(getQ().filter(y => y !== x));
+        if (done) { setQ(getQ().filter(y => y !== x)); completed.add(me.uid); }
       }
     } finally {
       busy = false;
       if (profile) {
         const pending = getQ().some(x => x.uid === profile.uid);
-        onStatus(pending ? (!fb.auth.currentUser || fb.auth.currentUser.uid !== profile.uid ? 'relogin' : 'pending') : 'ok');
+        // 狀態顯示維持原樣；另告知本輪是否確認完成目前帳號的待送紀錄。
+        onStatus(pending ? (!fb.auth.currentUser || fb.auth.currentUser.uid !== profile.uid ? 'relogin' : 'pending') : 'ok', completed.has(profile.uid));
       }
     }
   }

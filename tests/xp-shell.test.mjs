@@ -29,7 +29,7 @@ function setup({old,cloud,fail=false,delayed=false,teacher=false}={}){
   const el=id=>body.querySelector('#'+id),run=code=>vm.runInContext(code,context);
   const start=(seat=1)=>{el('in-cls').value='999';el('in-seat').value=String(seat);el('g-go').click()};
   if(!teacher)start();
-  return {stored,uploads,queries,el,run,start,status:st=>status(st),loadXP:()=>{run(read('assets/xp.js'));coreScript.onload()},send:()=>el('b-send').click(),pass:i=>{run('APP.load('+i+')');el('b-send').click();el('b-next-group').click();el('b-send').click()},
+  return {stored,uploads,queries,el,run,start,status:(st,completed)=>status(st,completed),loadXP:()=>{run(read('assets/xp.js'));coreScript.onload()},send:()=>el('b-send').click(),pass:i=>{run('APP.load('+i+')');el('b-send').click();el('b-next-group').click();el('b-send').click()},
     resolve:(records,fromCache=false)=>{cloudRecords=records;cache=fromCache;resolveRead()},resolveOther:records=>{otherRecords=records;resolveOtherRead()},swapProfile:(uid='synthetic-two')=>{profile=uid?{uid}:null}};
 }
 const settle=async()=>{for(let i=0;i<8;i++)await Promise.resolve()};
@@ -59,7 +59,7 @@ test('帳號只讀自己的 attempts；本機過關及待送不計 XP；確認�
   assert.equal(h.uploads.length,1);
   assert.deepEqual(Object.keys(h.uploads[0]).sort(),['activity','at','cls','course','level','mask','round','roundName','rounds','seat','termWeek','title','tries']);
   h.resolve([...records(),{uid:'synthetic-one',activity:2,round:0,passedAt:Date.now()}]);
-  h.status('ok');await settle();
+  h.status('ok',true);await settle();
   assert.equal(h.el('xp-total').textContent,'95 XP');
   assert.match(h.el('verdict').textContent,/本關 XP：\+10 過關、\+5 準時/);
   assert.equal([...h.stored.keys()].some(k=>k.startsWith('ybs:xp:')),false);
@@ -69,7 +69,7 @@ test('雲端確認全過及升級；重做無加成',async()=>{
   const all=records();
   for(let i=0;i<4;i++){
     h.pass(i);all.push({uid:'synthetic-one',activity:2,round:i,passedAt:Date.now()});
-    h.resolve([...all]);h.status('ok');await settle();
+    h.resolve([...all]);h.status('ok',true);await settle();
   }
   assert.equal(h.el('xp-total').textContent,'160 XP');
   assert.match(h.el('verdict').textContent,/\+20 全過/);
@@ -102,11 +102,11 @@ test('空快取不確認 XP；伺服器回覆後才顯示，後續快取不覆�
   assert.equal(h.el('xp-progress').hidden,true);
   h.pass(0);await settle();
   assert.match(h.el('verdict').textContent,/XP 待雲端紀錄確認/);
-  h.resolve(records());h.status('ok');await settle();
+  h.resolve(records());h.status('ok',true);await settle();
   assert.equal(h.el('xp-total').textContent,'80 XP');
-  h.resolve([],true);h.status('ok');await settle();
+  h.resolve([],true);h.status('ok',true);await settle();
   assert.equal(h.el('xp-total').textContent,'80 XP');
-  h.resolve([]);h.status('ok');await settle();
+  h.resolve([]);h.status('ok',true);await settle();
   assert.equal(h.el('xp-total').textContent,'0 XP');
 });
 test('雲端紀錄中的學生作答時間優先於補傳收件時間',async()=>{
@@ -135,7 +135,7 @@ test('雲端只增不減；保留本機待送進度、作答次數與時間，�
   const old={mask:10,tries:[1,4,2,3],time:123};
   const h=setup({cloud:true,old});h.resolve(currentRecords([0]));await settle();
   assert.deepEqual(progress(h),{...old,mask:11});assert.deepEqual(passed(h),[0,1,3]);
-  h.resolve([]);h.status('ok');await settle();
+  h.resolve([]);h.status('ok',true);await settle();
   assert.equal(progress(h).mask,11);assert.deepEqual(passed(h),[0,1,3]);
   h.pass(1);assert.equal(h.uploads.length,0);
 });
