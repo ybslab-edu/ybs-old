@@ -734,11 +734,11 @@ const shellCreateSync = (s) => {
       el.textContent = text;
     }
   }
-  if (typeof YBS !== 'undefined') YBS.status(st => {
+  if (typeof YBS !== 'undefined') YBS.status((st, completed) => {
     if (st === 'relogin' && !s.teacher) {
       state = null; identity = null; s.resetIdentity(); s.showLogin(); return;
     }
-    if (!s.ident) return; state = st; identity = s.ident; renderStatus(); if (st === 'ok') s.xp?.refresh();
+    if (!s.ident) return; state = st; identity = s.ident; renderStatus(); if (completed) s.xp?.refresh();
   });
   // 元素延後建立或被重建時重綁按鈕及還原目前身分的提示；不依賴首次查找成功。
   if (window.MutationObserver) new window.MutationObserver(() => {
