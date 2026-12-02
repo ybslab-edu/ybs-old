@@ -1,3 +1,4 @@
+import {fixedNow, lockSource, earlyOpen, extraOpen, expectedCatalog} from './fixtures/open-counts.mjs';
 import {previewBase, cleanPreview} from './fixtures/preview-site.mjs';
 // 全部為合成資料；禁止任何本機伺服器以外的網路請求。
 import {test,before,after} from 'node:test';
@@ -56,6 +57,7 @@ async function pageFor(t,options={},suffix='',context){
   await page.route('**/*',r=>{
     if(r.request().url().startsWith(base+'/assets/login.js') && !r.request().headers().referer?.endsWith('?real-login') && !r.request().headers().referer?.includes('cls=')) return r.fulfill({contentType:'text/javascript',body:mock});
     if(r.request().url().startsWith(base+'/115-g9/u2-03/')) return cleanPreview(r);
+    if(r.request().url().startsWith(base+'/assets/lock.js'))return r.fulfill({contentType:'text/javascript',body:lockSource});
     if(r.request().url().startsWith(base+'/'))return r.continue();
     // 真正登入入口會主動還原 Auth；SDK 由離線替身提供，支援 LOCAL 跨分頁同步。
     if(r.request().url().startsWith('https://www.gstatic.com/firebasejs/10.14.1/'))return r.fulfill({contentType:'text/javascript',body:r.request().url().endsWith('/firebase-app-compat.js')?(page.url().includes('cls=')?teacherFirebase:sessionFirebase):'// offline mock'});
@@ -63,7 +65,7 @@ async function pageFor(t,options={},suffix='',context){
     if(r.request().url()==='https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap')return r.fulfill({contentType:'text/css',body:'/* offline font fallback */'});
     outside.push(r.request().url());return r.abort();
   });
-  await page.clock.setFixedTime(new Date('2026-11-09T04:00:00Z'));
+  await page.clock.setFixedTime(new Date(fixedNow));
   await page.goto(base+'/115-g9/me/'+suffix);
   if(suffix.includes('cls=') && !suffix.includes('seat=61'))await page.waitForFunction(()=>window.meTeacherMock?.auths.has('ybs-me-teacher'));
   t.after(()=>{assert.deepEqual(errors,[]);assert.deepEqual(outside,[])});
@@ -114,7 +116,7 @@ for(const [width,colorScheme,reducedMotion] of [[1440,'light','no-preference'],[
     assert.equal(await page.evaluate(()=>meMock.reads.length),0);
     await page.click('#mock-login');
     await page.waitForFunction(()=>document.getElementById('total').textContent==='90 XP');
-    assert.equal(await page.locator('.station, #available-weeks li').count(),30);
+    assert.equal(await page.locator('.station, #available-weeks li').count(),(await expectedCatalog(page)).count);
     assert.equal(await page.locator('.station.visited').count(),2);
     assert.equal(await page.locator('.station[data-state="complete"]').count(),1);
     assert.equal(await page.locator('.route-badge').count(),1);
@@ -168,7 +170,7 @@ test('未開放週、已開放未開始及 XP 明細均可收合',async t=>{
   const count=await future.locator('.route-week').count();
   assert.equal(await future.locator(':scope > summary').textContent(),'還有 '+count+' 週待開放');
   assert.ok(count>0);
-  assert.match(await page.locator('#route > .timeline .station.locked').textContent(),/11.16/);
+  assert.ok((await page.locator('#route > .timeline .station.locked').textContent()).includes((await expectedCatalog(page)).nextDate));
   assert.equal(await future.locator('.route-week').first().isVisible(),false);
   await future.locator(':scope > summary').click();
   assert.equal(await future.locator('.route-week').first().isVisible(),true);
@@ -191,19 +193,23 @@ test('已開放／全學期切換同步完成率、關數、圖形、軸值與 A
   await page.click('#mock-login');
   await page.waitForFunction(()=>document.getElementById('total').textContent==='90 XP');
   // 加入未開放活動紀錄，已開放範圍不能錯用全學期的分子。
-  await page.evaluate(()=>meMock.records.push({uid:'synthetic-one',activity:8,round:0}));
+  const closedActivity=(await expectedCatalog(page)).closedActivity;
+  assert.ok(closedActivity, '保留未開放活動，驗證分子排除');
+  await page.evaluate(activity=>meMock.records.push({uid:'synthetic-one',activity,round:0}),closedActivity);
   await page.click('#retry');
   await page.waitForFunction(()=>document.getElementById('total').textContent==='100 XP');
   const openPlot=await page.locator('.plot-outline').getAttribute('points');
-  assert.match(await page.locator('#completion-detail').textContent(),/^5 \/ 20 關完成/);
-  assert.equal(await page.locator('#completion-rate').textContent(),'25%');
-  assert.match(await page.locator('#axes [data-axis="S"]').textContent(),/5 \/ 8/);
+  const expected=await expectedCatalog(page);
+  assert.ok((await page.locator('#completion-detail').textContent()).startsWith(`${expected.open.passed} / ${expected.open.total} 關完成`));
+  assert.equal(await page.locator('#completion-rate').textContent(),expected.open.percent+'%');
+  assert.ok((await page.locator('#axes [data-axis="S"]').textContent()).includes(`${expected.openS.passed} / ${expected.openS.total}`));
+  console.log(`完成率（${extraOpen?'多開一個':'目前 OPEN'}）：${expected.open.passed} / ${expected.open.total}，${expected.open.percent}%`);
   await page.click('[data-scope="term"]');
   assert.equal(await page.locator('[data-scope="term"]').getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('[data-scope="open"]').getAttribute('aria-pressed'),'false');
   assert.equal(await page.locator('#completion-label').textContent(),'全學期完成率');
-  assert.match(await page.locator('#completion-detail').textContent(),/^6 \/ 121 關完成/);
-  assert.equal(await page.locator('#completion-rate').textContent(),'5%');
+  assert.ok((await page.locator('#completion-detail').textContent()).startsWith(`${expected.term.passed} / ${expected.term.total} 關完成`));
+  assert.equal(await page.locator('#completion-rate').textContent(),expected.term.percent+'%');
   assert.match(await page.locator('#axes [data-axis="D"]').textContent(),/1 \/ /);
   assert.notEqual(await page.locator('.plot-outline').getAttribute('points'),openPlot);
   assert.match(await page.locator('#radar-desc').textContent(),/D 資料處理：1\//);
@@ -277,8 +283,11 @@ test('提早開放清單與共同日期規則皆納入；路線週次由 date �
   await page.clock.setFixedTime(new Date('2026-01-01T00:00:00Z'));
   await page.click('#mock-login');
   await page.waitForFunction(()=>document.getElementById('total').textContent==='90 XP');
-  assert.equal(await page.locator('.station h3 a, #available-weeks li a').count(),5);
-  assert.equal(await page.locator('.station[data-state="upcoming"]').count(),25);
+  const expected=await expectedCatalog(page);
+  assert.equal(expected.openCount,earlyOpen.length);
+  assert.equal(await page.locator('.station h3 a, #available-weeks li a').count(),expected.openCount);
+  assert.equal(await page.locator('.station[data-state="upcoming"]').count(),expected.upcoming);
+  console.log(`路線（${extraOpen?'多開一個':'目前 OPEN'}）：open ${expected.openCount}，upcoming ${expected.upcoming}`);
   assert.match(await page.locator('.station[data-activity="1"] .week-label').getAttribute('aria-label'),/第 7 週/);
 });
 
