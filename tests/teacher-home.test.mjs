@@ -20,7 +20,7 @@ test('開放摘要沿用設定與日期，課程未開設優先於提早開放',
   const context=vm.createContext({location:{pathname:'/115-g9/teacher/'}});
   for(const path of ['assets/curriculum.js','assets/activities.js','assets/lock.js'])vm.runInContext(read(path),context);
   const data=vm.runInContext(`COURSES.map(c=>({id:c.id,open:c.open,count:ACTIVITIES.filter(a=>a.course===c.id&&c.open&&isActivityOpen(a,0)).length}))`,context);
-  assert.equal(data[0].count,4);assert.equal(data[1].open,false);assert.equal(data[1].count,0);
+  assert.equal(data[0].count,5);assert.equal(data[1].open,false);assert.equal(data[1].count,0);
   const script=read('assets/teacher-home.js');
   assert.match(script,/course.open && isActivityOpen/);
   assert.match(script,/DOMContentLoaded/);
