@@ -195,8 +195,8 @@ test('已開放／全學期切換同步完成率、關數、圖形、軸值與 A
   await page.click('#retry');
   await page.waitForFunction(()=>document.getElementById('total').textContent==='100 XP');
   const openPlot=await page.locator('.plot-outline').getAttribute('points');
-  assert.match(await page.locator('#completion-detail').textContent(),/^5 \/ 16 關完成/);
-  assert.equal(await page.locator('#completion-rate').textContent(),'31%');
+  assert.match(await page.locator('#completion-detail').textContent(),/^5 \/ 20 關完成/);
+  assert.equal(await page.locator('#completion-rate').textContent(),'25%');
   assert.match(await page.locator('#axes [data-axis="S"]').textContent(),/5 \/ 8/);
   await page.click('[data-scope="term"]');
   assert.equal(await page.locator('[data-scope="term"]').getAttribute('aria-pressed'),'true');
@@ -277,8 +277,8 @@ test('提早開放清單與共同日期規則皆納入；路線週次由 date �
   await page.clock.setFixedTime(new Date('2026-01-01T00:00:00Z'));
   await page.click('#mock-login');
   await page.waitForFunction(()=>document.getElementById('total').textContent==='90 XP');
-  assert.equal(await page.locator('.station h3 a, #available-weeks li a').count(),4);
-  assert.equal(await page.locator('.station[data-state="upcoming"]').count(),26);
+  assert.equal(await page.locator('.station h3 a, #available-weeks li a').count(),5);
+  assert.equal(await page.locator('.station[data-state="upcoming"]').count(),25);
   assert.match(await page.locator('.station[data-activity="1"] .week-label').getAttribute('aria-label'),/第 7 週/);
 });
 
