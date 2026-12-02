@@ -50,10 +50,14 @@ for (const [start, end] of sections) {
   unchangedMain = unchangedMain.replace(current, '');
 }
 assert.equal(unchangedMain, unchangedOriginal, 'main changes outside XP/sync require explicit integration');
+// u2-06 專用登入卡片；不變更固定的共用教學來源或其他活動。
+shell = shell.replace('<section class="gate" id="gate">', '<section class="gate" id="gate">\n  <a href="../../" class="linkbtn" style="align-self:flex-start">← YBS Lab</a>')
+  .replace('home.hidden = active;', 'home.hidden = true;')
+  .replace('登入不了？改填班級座號', '訪客登入');
 const htmlPath = '115-g9/u2-06/index.html';
 let html = await readFile(join(output, 'old', htmlPath), 'utf8');
 html = html.replace('login.js?v=20261121pr8', 'login.js?v=20261130hidden1')
-  .replace('dualsite-u206-shell.mjs"', 'dualsite-u206-shell.mjs?v=20261130hidden1&u206=20261127sheet2"');
+  .replace('dualsite-u206-shell.mjs"', 'dualsite-u206-shell.mjs?v=20261202card1&u206=20261127sheet2"');
 for (const [path, bytes] of [['assets/dualsite-u206-shell.mjs', shell], [htmlPath, html]]) {
   await writeFile(join(output, 'old', path), bytes);
   exported.generated['old/' + path] = sha(bytes);

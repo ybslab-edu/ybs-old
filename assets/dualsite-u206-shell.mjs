@@ -68,11 +68,12 @@ const SHELL = (cfg) => {
 const shellGateHTML = (cfg, esc) => {
   return `
 <section class="gate" id="gate">
+  <a href="../../" class="linkbtn" style="align-self:flex-start">← YBS Lab</a>
   <h1>${esc(shellTitle(cfg))}</h1>
   <div id="g-login" style="display:flex;flex-direction:column;gap:12px;align-items:center">
     <div id="g-gbtn" style="min-height:44px;display:flex;justify-content:center"></div>
     <div class="gerr" id="g-lerr" role="alert"></div>
-    <button class="linkbtn" id="g-manual" type="button">登入不了？改填班級座號</button>
+    <button class="linkbtn" id="g-manual" type="button">訪客登入</button>
   </div>
   <div id="g-who" hidden style="display:flex;flex-direction:column;gap:12px;align-items:center">
     <p id="g-whotext" style="color:var(--ink);font-size:20px"></p>
@@ -169,7 +170,7 @@ const shellCreateHeader = s => {
     // 進入活動後保留 #main 祖先，沿用演出頁的換關／換人事件守門。
     const header = $('activity-header'), home = $('shell-header-home');
     if (active) $('main').prepend(header); else home.append(header);
-    home.hidden = active;
+    home.hidden = true;
     if (active) s.mountWarmup?.();
     account.hidden = !active; $('b-header-login').hidden = active;
     $('account-growth').hidden = s.teacher; $('b-logout').hidden = s.teacher;
