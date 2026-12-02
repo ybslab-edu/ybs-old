@@ -1,0 +1,32 @@
+{
+  "generated": "DO NOT EDIT: tools/sync-dualsite-u207.mjs",
+  "schema": "u207-scaffold-v1",
+  "purpose": "offline-preview-only",
+  "sourceFingerprint": "8c17c25065045b9bdc07f7958c15003f5b41bf3e61884c74c12c98fec6fbba34",
+  "sourceFiles": {
+    "shared/activity-flow.mjs": "ce46174df80df2f316a6b906297d426bd6bdbc30088219e6228f7674c11ea17f",
+    "shared/activity-shell.mjs": "cfc318461adda30cf674f3b02a5ac35692332caff08570c8ec4e851cbefff54c",
+    "shared/activities/u2-07/presentation.mjs": "209138daf3b21a0c19ec92a435d0e20e56dfedc4f01e92006cc0421636806851",
+    "shared/activities/u2-07/view.mjs": "8ddb0efa52cbeec85f991e8d9181d801b894226dfe2761c4ed3cb77045557f90",
+    "shared/activities/u2-07/submission.mjs": "43547b67c240510968d2788922ade77ee27e8c3b2a552e0984619cce0105a30e",
+    "shared/activities/u2-07/activity.css": "3891b43cb1e0b34a1a9843ecb28488501701ddf4df34e8ad0b0c499ecbfa15be",
+    "assets/dualsite-u207-worker.mjs": "be58bb6b6bc7b7b15599192852b1d0a8f5851e6a794b48adbd9b856c8549fdd0",
+    "assets/dualsite-u207-mock.mjs": "7105ef339d603977998296f4dd8aa2392fa2e994b31c6bab0d43a5b8ecf3ec6e",
+    "assets/fullrev-u207.mjs": "56cf66b100059ff3060b58ef6c711f0e254da2abedfe011b8e0aba959081a9d3",
+    "assets/dualsite-u207-shell.mjs": "697e063a889da4eaef7af96c5c5f8242e592e514518ffc6dccec2f0868c2dc17",
+    "tools/export-u207-scaffold.mjs": "02fc0b7de5bdc9f4c5e53d6b5b98b9898293597d5e82aaab50b84a1b76b32777"
+  },
+  "files": {
+    "shared/activity-flow.mjs": "ce46174df80df2f316a6b906297d426bd6bdbc30088219e6228f7674c11ea17f",
+    "shared/activity-shell.mjs": "cfc318461adda30cf674f3b02a5ac35692332caff08570c8ec4e851cbefff54c",
+    "shared/activities/u2-07/presentation.mjs": "209138daf3b21a0c19ec92a435d0e20e56dfedc4f01e92006cc0421636806851",
+    "shared/activities/u2-07/view.mjs": "8ddb0efa52cbeec85f991e8d9181d801b894226dfe2761c4ed3cb77045557f90",
+    "shared/activities/u2-07/submission.mjs": "43547b67c240510968d2788922ade77ee27e8c3b2a552e0984619cce0105a30e",
+    "shared/activities/u2-07/activity.css": "3891b43cb1e0b34a1a9843ecb28488501701ddf4df34e8ad0b0c499ecbfa15be",
+    "assets/dualsite-u207-worker.mjs": "be58bb6b6bc7b7b15599192852b1d0a8f5851e6a794b48adbd9b856c8549fdd0",
+    "assets/dualsite-u207-mock.mjs": "7105ef339d603977998296f4dd8aa2392fa2e994b31c6bab0d43a5b8ecf3ec6e",
+    "assets/fullrev-u207.mjs": "56cf66b100059ff3060b58ef6c711f0e254da2abedfe011b8e0aba959081a9d3",
+    "assets/dualsite-u207-shell.mjs": "697e063a889da4eaef7af96c5c5f8242e592e514518ffc6dccec2f0868c2dc17",
+    "115-g9/u2-07/shared.html": "5fe84bf5d95c80e50cbc39616a078b22f833df9c39eb242e6ca191b24849326a"
+  }
+}

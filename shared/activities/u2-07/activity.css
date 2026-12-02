@@ -1,0 +1,8 @@
+/* No external resources: scaffold preview must work offline. */
+*{box-sizing:border-box}body{margin:0;background:#12151c;color:#e6e9ef;font:17px/1.6 system-ui,sans-serif}
+.wrap{max-width:960px;margin:auto;padding:16px;overflow-wrap:anywhere}.wrap>*{min-width:0}
+h1{font-size:1.6rem}.sec{border-top:1px solid #3b455c;padding:16px 0}.num{margin-right:8px}
+button,input{font:inherit}button{min-height:44px;max-width:100%;padding:8px 14px;white-space:normal}
+button:disabled{opacity:.6}.btns,.rounds{display:flex;gap:8px;flex-wrap:wrap}.u207-placeholder{padding:16px;background:#1c212c}
+.u207-placeholder label{display:flex;align-items:flex-start;gap:10px}.u207-placeholder input{flex:none;width:22px;height:22px}
+:focus-visible{outline:3px solid #6fd6e8;outline-offset:3px}[hidden]{display:none!important}
