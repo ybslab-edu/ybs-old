@@ -21,7 +21,7 @@ async function harness(t,{cloud=false,fixedSite=null}={}){
   if(path.endsWith('/assets/warmup.js')){res.setHeader('Content-Type','text/javascript');return res.end('export function mountWarmup(){}');}
   let bytes;
   const name=path.split('/').at(-1);
-  if(name==='teacher.js')bytes='const TEACHER={remembered:()=>false,remember(){},check:async()=>false};';
+  if(name==='teacher.js')bytes=(await readFile(join(root,'assets/teacher.js'),'utf8')).replace(/async function check\(code\) \{[\s\S]*?\n  \}/,'async function check(){return true;}');
   else if(name==='login.js'&&!cloud)bytes='';
   else if(name==='activities.js'&&!cloud)bytes='const ACTIVITIES=[];';
   else if(name==='xp.js')bytes=(cloud?(path.startsWith('/baseline/')?baseline('assets/xp.js'):await readFile(join(root,'assets/xp.js'))).toString():'')+'\nwindow.syntheticXPReady=true;';
@@ -45,8 +45,14 @@ async function harness(t,{cloud=false,fixedSite=null}={}){
   await page.addStyleTag({content:'*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}html{scroll-behavior:auto!important}'});
   await page.waitForFunction(()=>window.syntheticXPReady===true);
   if(cloud){
+   if(fixedSite==='old'&&dir==='u2-06'){
+    assert.equal(await page.locator('#activity-header').isVisible(),false);
+    assert.equal(await page.locator('#gate > a').getAttribute('href'),'../../');
+    assert.equal(await page.locator('#gate > h1').innerText(),'第 14 週｜志工回覆整理所');
+    await loginCardShot(page,'logged-out',width);
+   }
    await page.locator('#g-gbtn input[name=a]').fill('1100123');await page.locator('#g-gbtn input[name=p]').fill('CGJHa123456789');await page.locator('#g-gbtn button').click();
-   await page.locator('#g-whobtns').waitFor({state:'visible'});await page.locator('#g-isme').click();await page.locator('#stage > *').first().waitFor();return page;
+   await page.locator('#g-whobtns').waitFor({state:'visible'});await page.locator('#g-isme').click();await page.locator('#stage > *').first().waitFor();if(fixedSite==='old'&&dir==='u2-06'){assert.equal(await page.locator('#activity-header').isVisible(),true);await loginCardShot(page,'student',width);}return page;
   }
   await page.locator('#in-cls').fill('999');await page.locator('#in-seat').fill('1');await page.locator('#g-next').click();await page.locator('#g-go').click();await page.locator('#stage > *').first().waitFor();return page;
  }
@@ -55,6 +61,9 @@ async function harness(t,{cloud=false,fixedSite=null}={}){
 async function load(page,round,seed=7){const i=Q.generate(round,seed);await page.evaluate(({i,round})=>{APP.rounds[round].gen=()=>structuredClone(i);APP.load(round);},{i,round});return i;}
 async function state(page){return page.evaluate(()=>{
  const body=document.body.cloneNode(true);body.querySelectorAll('script').forEach(el=>el.remove());
+ // 僅正規化核准的登入文案與返回鈕差異；登入功能另有專項驗證。
+ const manual=body.querySelector('#g-manual');if(manual)manual.textContent='訪客登入';
+ const back=body.querySelector('#gate > a');if(back){back.previousSibling?.remove();back.remove();}
  // Inline bootstrapping leaves one trailing parser newline; module bootstrap
  // runs after parsing. Ignore only outer body formatting whitespace.
  return {body:body.innerHTML.trim(),
@@ -200,4 +209,36 @@ test('real legacy login/upload/XP remain equivalent with offline Firebase mock',
  assert.equal(right.writes.length,4);assert.equal(right.rounds,4);assert.equal(right.progress.mask,15);
  assert.equal(right.writes.every(([,data])=>data.activity===8&&data.termWeek===14&&data.uid==='U1'),true);
  console.log('real legacy login + 4 round uploads + local progress + XP match baseline; mock Firebase only');
+});
+
+async function loginCardShot(page,state,width){
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal scrolling');
+ const dir=process.env.YBS_LOGINCARD_SHOTS;
+ if(dir){await mkdir(dir,{recursive:true});await page.screenshot({path:join(dir,`old-${state}-${width}.png`),fullPage:true});}
+}
+test('u2-06 login card hides chrome and restores it for student, guest and teacher',async t=>{
+ const h=await harness(t,{cloud:true,fixedSite:'old'});
+ for(const width of [360,1280]){
+  const page=await h.open('old',width);
+  await page.locator('#account-toggle').click();await page.locator('#b-swap').click();
+  await page.locator('#gate').waitFor();assert.equal(await page.locator('#activity-header').isVisible(),false);
+  await page.locator('#g-manual').click();await page.locator('#in-cls').fill('999');await page.locator('#in-seat').fill('1');
+  await page.locator('#g-next').click();await page.locator('#g-go').click();
+  assert.equal(await page.locator('#activity-header').isVisible(),true);await loginCardShot(page,'guest',width);
+  await page.locator('#account-toggle').click();await page.locator('#b-swap').click();await page.locator('#gate').waitFor();
+  await page.evaluate(()=>{TEACHER.check=async()=>true;});await page.locator('#t-open').click();await page.locator('#in-tcode').fill('synthetic-teacher');await page.locator('#t-go').click();
+  await page.locator('#tbar').waitFor();assert.equal(await page.locator('#activity-header').isVisible(),true);await loginCardShot(page,'teacher',width);
+  assert.equal(await page.evaluate(()=>TEACHER.remembered()),true);
+  await page.reload();await page.locator('#tbar').waitFor();
+  assert.equal(await page.locator('#activity-header').isVisible(),true);
+  assert.equal(await page.locator('#rounds').isVisible(),true);
+  await page.locator('#account-toggle').click();await page.locator('#b-swap').click();
+  await page.locator('#gate').waitFor();assert.equal(await page.locator('#activity-header').isVisible(),false);
+  assert.equal(await page.evaluate(()=>TEACHER.remembered()),false);
+  await page.reload();await page.locator('#g-gbtn input[name=a]').waitFor();
+  assert.equal(await page.locator('#activity-header').isVisible(),false);
+  assert.equal(await page.locator('#tbar').isVisible(),false);
+  assert.equal(await page.locator('#g-manual').innerText(),'訪客登入');
+  assert.equal(await page.locator('#g-manual').evaluate(el=>!!(el.compareDocumentPosition(document.querySelector('#t-open'))&Node.DOCUMENT_POSITION_FOLLOWING)),true);
+ }
 });
