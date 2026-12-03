@@ -16,7 +16,8 @@ export function displayName(value){
  if(v.endsWith('-body-only'))return '保留代號串';
  if(/^G-T[1-8]$/.test(v))return '來源素材包';
  if(/^[pqgh]-.*\.(png|jpg)$/.test(v))return (v.endsWith('.png')?'PNG 圖像':v.includes('j82')?'JPEG 圖像・較清晰':'JPEG 圖像・較小');
- return v.replace(/g-east|g-west|p-red|p-blue|q-left|q-right/g,id=>displayNames[id]);
+ return v.replace(/(?:[pqgh]-(?:icon|poster)(?:-j(?:82|14))?\.(?:png|jpg))|(?:JPEG\s+)?\bj(?:82|14)\b|g-east|g-west|p-red|p-blue|q-left|q-right/g,id=>
+  displayNames[id]??(id.endsWith('.png')?'PNG 圖像':id.includes('j82')?'JPEG 圖像・較清晰':'JPEG 圖像・較小'));
 }
 export function taiwanTime(value){
  const date=new Date(value);return Number.isFinite(date.getTime())?new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date):'時間待確認';

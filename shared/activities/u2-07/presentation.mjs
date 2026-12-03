@@ -16,7 +16,7 @@ export const CORE_ROUNDS=[
   learn:'無損指完整還原；有損會捨棄細節。PNG 支援無損點陣與透明，選圖仍看用途；ZIP 不會替你更正舊版本。',questionKey:i=>({round:i.round,id:i.id??i.sample})}
 ];
 export const CORE_CONFIG={week:9,termWeek:15,title:'志工成果展：一起把資訊交付好',course:'115-g9',unit:2,rounds:CORE_ROUNDS,
- finale:'課內核心為前兩關。核心 2／2 時，整個四關活動仍是 2／4；延伸關卡留到後測後。'};
+ finale:'課內核心為前兩關。核心 2／2 時，整個四關活動仍是 2／4；延伸關卡留待另節安排。'};
 export const STUDENT_COPY=Object.freeze({
  entry:'到因材網看兩支影片。邊看邊想：形式變了，哪些內容要保留？',
  videoDone:'我已看完，查看任務',
@@ -28,7 +28,7 @@ export const STUDENT_COPY=Object.freeze({
  wrong:'還有地方需要核對，請回到來源看看。',
  offline:'還沒收到判分結果，答案已留在這個頁面，請重試。',
  pending:'這筆結果等老師核對，尚未列為正式通過。',
- posttest:'現在停止討論，關閉教材與 e 度，依老師指示獨立完成後測。還沒做完的活動會如實保留狀態。',
+ finished:'今天先做到這裡，請依老師指示收好教材。已確認的成果與尚未完成的項目會如實顯示。',
  dataLabel:'第 1／2 份資料',progressLabel:'已答對 1／2 份',
  buttons:['送出檢核','查看提示','下一份資料','查看另一關']
 });
@@ -42,9 +42,9 @@ export const E_NOTE_FIELDS=Object.freeze([
 ]);
 export const GROUP_COPY_LIMITS=Object.freeze({reason:80,evidenceLocations:2,feedback:80});
 export const LESSON_TIMING=Object.freeze({selfStudyMinutes:12,videoSpeed:1.5,
- phases:[{from:0,to:12,label:'自學'},{from:12,to:19,label:'組內互學＋e 度'},{from:19,to:23,label:'展示與回饋'},
-  {from:23,to:26,label:'教師導學'},{from:26,to:33,label:'個人全概念檢核'},{from:33,to:45,label:'獨立後測'}],
- individualMode:'12～26 分由老師示例講解、學生逐一個別操作來源卡；26～33 分個人檢核；不分組、不強制 e 度。'});
+ phases:[{from:0,to:12,label:'自學'},{from:12,to:22,label:'組內互學＋e 度'},{from:22,to:29,label:'展示與回饋'},
+  {from:29,to:36,label:'教師導學'},{from:36,to:45,label:'個人全概念檢核'}],
+ individualMode:'12～36 分由老師示例講解、學生逐一個別操作來源卡；36～45 分個人檢核；不分組、不強制 e 度。'});
 // Existing isolated preview only. These exports are removed/replaced by the W2/W7 integration.
 export const ROUNDS=[{name:'管線示範',lv:1,now:'這是新版共用骨架的佔位關卡。',goal:'確認兩組示範資料可以載入、操作與送出。',
  instruction:()=>'<p>這是純示範，不含真正題目，不記成績。勾選確認後送出，再按「下一組」。</p>',
