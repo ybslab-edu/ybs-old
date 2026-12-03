@@ -6,3 +6,5 @@
 .quest-table{width:100%;border-collapse:collapse;table-layout:fixed}.quest-table td,.quest-table th{overflow-wrap:anywhere;padding:8px;border:1px solid #47546e}
 .quest-media{max-width:100%;height:auto}.quest-source{white-space:pre-wrap;overflow-wrap:anywhere}
 #demo-content .u207-source{color:#eef1f7}#demo-content .u207-media-grid{max-width:100%}
+
+#main.u207-complete > .sec,#main.u207-complete > .u207-study:not(#u207-completion),#main.u207-complete #rounds,#main.u207-complete .activity-subtitle{display:none}

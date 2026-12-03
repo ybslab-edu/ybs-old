@@ -5,6 +5,9 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 const root=fileURLToPath(new URL('..',import.meta.url)),base='shared/activities/u2-07/';
+// Record identity follows the reviewed grading release, independently of teaching copy.
+export const OLD_RELEASE=Object.freeze({contentVersion:'u207-core-v1',graderVersion:'bank_25ormhhYdh_T4iFA-kcxx7IGHL0gCgLok-oRnXX5n-4'});
+export const oldUploadMarker=(answers,release=OLD_RELEASE)=>'u207v3-'+sha(JSON.stringify({release,answers:Object.entries(answers).sort().map(([id,a])=>[id,Object.entries(a).sort()]),legacyCommit:'75ac56e'})).slice(0,12);
 const sha=b=>createHash('sha256').update(b).digest('hex');
 async function regular(dir,path){
  if((await lstat(dir)).isSymbolicLink())throw Error('u207_symlink_root');
@@ -34,12 +37,14 @@ export async function syncU207({source,target=root,contract,check=false,activate
  for(const f of media.files){const b=contents.get(base+f.path);if(b.length!==f.bytes||sha(b)!==f.sha256)throw Error('u207_media_digest:'+f.path);}
  const localInputs={};
  for(const p of ['tools/sync-dualsite-u207.mjs','assets/dualsite-u207-local.mjs','assets/dualsite-u207-local.css','assets/dualsite-u206-shell.mjs','assets/login.js','shared/activity-flow.mjs'])localInputs[p]=sha(await regular(root,p));
- const fingerprint=sha(JSON.stringify({sourceFiles,localInputs,datasets,answers,legacyCommit:'75ac56e'})),uploadMarker='u207v3-'+fingerprint.slice(0,12);
+ const fingerprint=sha(JSON.stringify({sourceFiles,localInputs,datasets,answers,legacyCommit:'75ac56e'})),uploadMarker=oldUploadMarker(answers),assetVersion='u207-'+fingerprint.slice(0,12);
  for(const p of ['assets/dualsite-u207-local.mjs','assets/dualsite-u207-local.css'])contents.set(p,await regular(root,p));
  contents.set(base+'local-data.mjs','// Generated OLD-site checker. Exclude from new-site exports.\nexport const DATASETS='+JSON.stringify(datasets)+';\nexport const ANSWERS='+JSON.stringify(answers)+';\nexport const UPLOAD_MARKER='+JSON.stringify(uploadMarker)+';\n');
  const legacyCommit='75ac56e';
  const original=execFileSync('git',['-C',root,'show',legacyCommit+':115-g9/u2-07/index.html'],{encoding:'utf8'});
- contents.set(base+'legacy-extension.mjs',original.slice(original.indexOf('const qEsc='),original.indexOf('// 保留活動 ID'))+'\nexport const EXTENSION_ROUNDS=ROUNDS.slice(2);\n');
+ const extensionNote='<div class="quest-note"><p>全部為虛構示意資料；本組委託附件就在任務下方。每關答對兩組不同資料才完成，答錯可修正，不扣分。</p><p>第 3、4 關另排時間完成。課內 36～45 分為個人全概念檢核；後測由老師另節安排。舊版紀錄僅供歷史查閱，不代表做過新版題目。</p></div>';
+ const extension=original.slice(original.indexOf('const qEsc='),original.indexOf('// 保留活動 ID')).replace(/const qCommon=[^\n]+;/,'const qCommon='+JSON.stringify(extensionNote)+';');
+ contents.set(base+'legacy-extension.mjs',extension+'\nexport const EXTENSION_ROUNDS=ROUNDS.slice(2);\n');
  let shell=await readFile(join(root,'assets/dualsite-u206-shell.mjs'),'utf8');
  shell=shell.replace("  if (typeof YBS !== 'undefined' && YBS.fullrev) return YBS.mountActivity(cfg);\n",'');
  shell=shell.replace("'../shared/activity-flow.mjs'","'./dualsite-u207-flow.mjs'");
@@ -50,6 +55,9 @@ export async function syncU207({source,target=root,contract,check=false,activate
  contents.set('assets/dualsite-u207-shell.mjs',shell);
  let flow=await readFile(join(root,'shared/activity-flow.mjs'),'utf8');
  flow=flow.replace("if (!s.adapter && typeof s.handle.fill === 'function' && !r.manualAttempt)","if (!r.hintExample && !s.adapter && typeof s.handle.fill === 'function' && !r.manualAttempt)");
+ // Only this generated activity opts into the lesson completion hooks.
+ flow=flow.replace('renderRounds(); fresh(); }', 'renderRounds(); fresh(); s.cfg.onRoundLoaded?.(s); }');
+ flow=flow.replace("if ($('b-next')) $('b-next').onclick = () => s.load(next);", "if ($('b-next')) $('b-next').onclick = () => s.load(next);\n    cfg.onRoundPassed?.(s);");
  flow=flow.replace('if (!example) box.innerHTML =','if (r.hintExample) r.hintExample(box);\n    else if (!example) box.innerHTML =');
  contents.set('assets/dualsite-u207-flow.mjs',flow);
  let login=await readFile(join(root,'assets/login.js'),'utf8');
@@ -70,14 +78,14 @@ export async function syncU207({source,target=root,contract,check=false,activate
  contents.set('assets/dualsite-u207-login.js',login);
  let html=await readFile(join(root,'115-g9/u2-06/index.html'),'utf8');
  html=html.replaceAll('志工回覆整理所｜第 14 週','志工成果展｜第 15 週').replaceAll('u2-06/activity.css','u2-07/activity.css');
- html=html.replace('assets/login.js?v=20261130hidden1','assets/dualsite-u207-login.js?v='+uploadMarker);
+ html=html.replace('assets/login.js?v=20261130hidden1','assets/dualsite-u207-login.js?v='+assetVersion);
  html=html.replace(/<script src="\.\.\/\.\.\/assets\/fullrev-config\.js[^>]*><\/script>\n/,'');
- html=html.replace(/import \{SHELL\}[\s\S]*?window.APP=SHELL\(localConfig\(\)\);/,"import {mountOldIndividual} from '../../assets/dualsite-u207-local.mjs?v="+uploadMarker+"';\nwindow.APP=await mountOldIndividual();");
- html=html.replace('</head>','<link rel="stylesheet" href="../../assets/dualsite-u207-local.css">\n</head>');
+ html=html.replace(/import \{SHELL\}[\s\S]*?window.APP=SHELL\(localConfig\(\)\);/,"import {mountOldIndividual} from '../../assets/dualsite-u207-local.mjs?v="+assetVersion+"';\nwindow.APP=await mountOldIndividual();");
+ html=html.replace('</head>','<link rel="stylesheet" href="../../assets/dualsite-u207-local.css?v='+assetVersion+'">\n</head>');
  contents.set('115-g9/u2-07/shared.html',html);
  if(activate)contents.set('115-g9/u2-07/index.html',html);
  const files=Object.fromEntries([...contents].map(([p,b])=>[p,sha(b)]));
- const provenance={generated:'DO NOT EDIT: tools/sync-dualsite-u207.mjs',schema:'u207-old-independent-v3',sourceFingerprint:fingerprint,sourceFiles,localInputs,legacyCommit,uploadMarker,files};
+ const provenance={generated:'DO NOT EDIT: tools/sync-dualsite-u207.mjs',schema:'u207-old-independent-v3',sourceFingerprint:fingerprint,sourceFiles,localInputs,legacyCommit,release:OLD_RELEASE,uploadMarker,assetVersion,files};
  contents.set(base+'generated.json',JSON.stringify(provenance,null,2)+'\n');
  for(const [p,d] of Object.entries(sourceFiles))if(sha(await regular(source,p))!==d)throw Error('u207_source_changed:'+p);
  // Validate all destinations before the first write.

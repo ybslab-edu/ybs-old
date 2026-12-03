@@ -32,7 +32,7 @@ const YBS = (() => {
   function clearAccountCache() {
     queue = [];
     try {
-      ["ybslab:fq:u207v3-97aea2581cc2", 'ybslab:reports:115-df', 'ybslab:login', ...Object.keys(sessionStorage).filter(k => k.startsWith('ybslab:me:'))]
+      ["ybslab:fq:u207v3-b3d8aa81b939", 'ybslab:reports:115-df', 'ybslab:login', ...Object.keys(sessionStorage).filter(k => k.startsWith('ybslab:me:'))]
         .forEach(k => sessionStorage.removeItem(k));
     } catch (e) { /* 記憶體佇列也已清除；不動班座作答資料。 */ }
     try { Object.keys(localStorage).filter(k => k.startsWith('ybslab:me:') || (k.startsWith('ybs:xp:') && k.includes(':uid:'))).forEach(k => localStorage.removeItem(k)); } catch (e) { }
@@ -208,8 +208,8 @@ const YBS = (() => {
   }
 
   // 待送仍由原分頁保管，不搬到共用 localStorage；換人／瀏覽器標記失效時清除。
-  const QKEY = "ybslab:fq:u207v3-97aea2581cc2";
-  const releaseApp = "u207v3-97aea2581cc2";
+  const QKEY = "ybslab:fq:u207v3-b3d8aa81b939";
+  const releaseApp = "u207v3-b3d8aa81b939";
   // 首次讀取後以分頁記憶體為準；儲存空間受限時也不會丟掉待送紀錄。
   let queue = null;
   const queueInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -316,7 +316,7 @@ const YBS = (() => {
     }).catch(failed);
   }
   // 班座紀錄獨立存 localStorage；不放帳號、答案或密碼。SDK 只沿用上面的設定。
-  const GKEY = "ybslab:guest:u207v3-97aea2581cc2:" + courseCode, GIDENT = 'ybslab:guest-identity';
+  const GKEY = "ybslab:guest:u207v3-b3d8aa81b939:" + courseCode, GIDENT = 'ybslab:guest-identity';
   const GUEST_RECEIPT_LIMIT = 200, GUEST_BATCH_LIMIT = 10;
   let guestState = { queue: [], receipts: [] }, guestStorageFailed = false;
   let guestIdentity = null, guestBinding = null, guestGeneration = 0, guestBusy = false, guestAgain = false;

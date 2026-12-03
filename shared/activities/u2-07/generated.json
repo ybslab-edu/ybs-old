@@ -1,13 +1,13 @@
 {
   "generated": "DO NOT EDIT: tools/sync-dualsite-u207.mjs",
   "schema": "u207-old-independent-v3",
-  "sourceFingerprint": "97aea2581cc24f384a4b24a8049f5fd15b81755101a9f8d1dd05ab13f58e8bfd",
+  "sourceFingerprint": "78b4f63021d47198e2beaefbabf4fbdfc33ef2d9033c511bc2fd71b7d57d9fb4",
   "sourceFiles": {
-    "shared/activities/u2-07/presentation.mjs": "cbc2e09ee6a6d0757ea19f358abc5f21f98e8ab8d687e63479257cef0f4b04a6",
-    "shared/activities/u2-07/view.mjs": "6f18643ad185a607f21d2c5bcad89ee413c0f55c0145b2c75f58280556dde9e6",
+    "shared/activities/u2-07/presentation.mjs": "ec204c3185581b15fdb916e8bd3f0160f9ca889b740c67efe3c09a2571c278e6",
+    "shared/activities/u2-07/view.mjs": "6f0aefc978485ca1c2545712bc7b437f78e8572a1e529ab80f642b6747bb4cc7",
     "shared/activities/u2-07/submission.mjs": "68711237f795cb8bf2a6353a880508584701fb3887ef27c11ba981dd63a59052",
     "shared/activities/u2-07/activity.css": "a8fd7a128d5c4e7394629f859410c3640f2db140772cd87ea22a53442ac334ee",
-    "shared/activities/u2-07/materials.mjs": "41f73aaae4e25d7af933340e9d2335badb324204487e879f48dd9ddab7d0483a",
+    "shared/activities/u2-07/materials.mjs": "c6ff2e93d989fe3634e25aa1f48e335fdae8c3a89c6c96d0407bf1fda2db6384",
     "shared/activities/u2-07/materials/manifest.json": "68babaa975633173c2aca05038473318196b6ec8e8349705edacd999601db384",
     "shared/activities/u2-07/materials/NOTICE.txt": "1fd62f2c6893481dd3a8fb142246f17f0325e06da1ee79a1d2f2952bdb84f2a2",
     "shared/activities/u2-07/materials/g-poster.svg": "b1891beccda519eeca1dfba506aa6ec692f83a91d340d2ab3a9ce6e147c06a7e",
@@ -38,21 +38,26 @@
     "shared/activities/u2-07/materials/q-right.wav": "a29f85563c7794b9edd46f5ac0fc89bc1944996598649c818bdaf1d957af71fd"
   },
   "localInputs": {
-    "tools/sync-dualsite-u207.mjs": "b89a7c2288a109f6476322feaf2e4921923e7ee0ccca540d1af51f7c89f87f76",
-    "assets/dualsite-u207-local.mjs": "2fddc06095ad277f2cd42f037f24d5d694c6e1af67c1d5c7b0de53f556907479",
-    "assets/dualsite-u207-local.css": "a6d3d6b47b45aba80caf178606e316ea45526bc5cbc46b70b2c2e044eca542a1",
+    "tools/sync-dualsite-u207.mjs": "840650c455cd829f1201d5bcf5e8bc6da50808c3695525999ddcfe50f8bcdf75",
+    "assets/dualsite-u207-local.mjs": "76c110ae549a07b9f84e0beee9b7c06781e350d620cab339a27b0d5ad5fd7d72",
+    "assets/dualsite-u207-local.css": "8b371588f05faad0c88f9e41c5ff7e668dc94704a9b6ff7267c9a40e3bc7ab2c",
     "assets/dualsite-u206-shell.mjs": "bf1bee7431e187c6fa43369316b9b50322958a81035c50bba9377b919e04362a",
     "assets/login.js": "405d0a17b505691d66901447a50e2a77499ca84252d19a79af74a4faf2b5e897",
     "shared/activity-flow.mjs": "ce46174df80df2f316a6b906297d426bd6bdbc30088219e6228f7674c11ea17f"
   },
   "legacyCommit": "75ac56e",
-  "uploadMarker": "u207v3-97aea2581cc2",
+  "release": {
+    "contentVersion": "u207-core-v1",
+    "graderVersion": "bank_25ormhhYdh_T4iFA-kcxx7IGHL0gCgLok-oRnXX5n-4"
+  },
+  "uploadMarker": "u207v3-b3d8aa81b939",
+  "assetVersion": "u207-78b4f63021d4",
   "files": {
-    "shared/activities/u2-07/presentation.mjs": "cbc2e09ee6a6d0757ea19f358abc5f21f98e8ab8d687e63479257cef0f4b04a6",
-    "shared/activities/u2-07/view.mjs": "6f18643ad185a607f21d2c5bcad89ee413c0f55c0145b2c75f58280556dde9e6",
+    "shared/activities/u2-07/presentation.mjs": "ec204c3185581b15fdb916e8bd3f0160f9ca889b740c67efe3c09a2571c278e6",
+    "shared/activities/u2-07/view.mjs": "6f0aefc978485ca1c2545712bc7b437f78e8572a1e529ab80f642b6747bb4cc7",
     "shared/activities/u2-07/submission.mjs": "68711237f795cb8bf2a6353a880508584701fb3887ef27c11ba981dd63a59052",
     "shared/activities/u2-07/activity.css": "a8fd7a128d5c4e7394629f859410c3640f2db140772cd87ea22a53442ac334ee",
-    "shared/activities/u2-07/materials.mjs": "41f73aaae4e25d7af933340e9d2335badb324204487e879f48dd9ddab7d0483a",
+    "shared/activities/u2-07/materials.mjs": "c6ff2e93d989fe3634e25aa1f48e335fdae8c3a89c6c96d0407bf1fda2db6384",
     "shared/activities/u2-07/materials/manifest.json": "68babaa975633173c2aca05038473318196b6ec8e8349705edacd999601db384",
     "shared/activities/u2-07/materials/NOTICE.txt": "1fd62f2c6893481dd3a8fb142246f17f0325e06da1ee79a1d2f2952bdb84f2a2",
     "shared/activities/u2-07/materials/g-poster.svg": "b1891beccda519eeca1dfba506aa6ec692f83a91d340d2ab3a9ce6e147c06a7e",
@@ -81,13 +86,14 @@
     "shared/activities/u2-07/materials/p-red.wav": "6a84829e28a301580a607726b0c900866d9334eb852b754f2f8d30825e4a26ae",
     "shared/activities/u2-07/materials/q-left.wav": "f4f2bc6fc92ce165a29ad3e9a9ff7d03bc535f9b20162de9a11086a6bb3b07c8",
     "shared/activities/u2-07/materials/q-right.wav": "a29f85563c7794b9edd46f5ac0fc89bc1944996598649c818bdaf1d957af71fd",
-    "assets/dualsite-u207-local.mjs": "2fddc06095ad277f2cd42f037f24d5d694c6e1af67c1d5c7b0de53f556907479",
-    "assets/dualsite-u207-local.css": "a6d3d6b47b45aba80caf178606e316ea45526bc5cbc46b70b2c2e044eca542a1",
-    "shared/activities/u2-07/local-data.mjs": "bd96127c556bb7424298c4f96b92c40f89735d56ce015fb9d25609ddb31956ad",
-    "shared/activities/u2-07/legacy-extension.mjs": "e0da95f81b4da93a12a81513913c1119e0db4c6a4218da8afbf87989c58fdd19",
+    "assets/dualsite-u207-local.mjs": "76c110ae549a07b9f84e0beee9b7c06781e350d620cab339a27b0d5ad5fd7d72",
+    "assets/dualsite-u207-local.css": "8b371588f05faad0c88f9e41c5ff7e668dc94704a9b6ff7267c9a40e3bc7ab2c",
+    "shared/activities/u2-07/local-data.mjs": "d15264e5dbb676f0ff98df1895a27904570d9fece6251e4ae07aaa1b485d5cac",
+    "shared/activities/u2-07/legacy-extension.mjs": "f1380e614bb93ded4c32347f979ec5060eeb55bca75546629959b578f5cab150",
     "assets/dualsite-u207-shell.mjs": "95106f23243c79a066f999cd5fc10ede026d6b235aeabc0fb35d7ccf7531aa05",
-    "assets/dualsite-u207-flow.mjs": "b3468028cd6d80ccc53653eea6aaa5d4854e2c2431ff6b34534ba3ab0d99e9dd",
-    "assets/dualsite-u207-login.js": "c6740b09b8de89aa3465df7de35a2b253aedb8f916902dd1185c5b5ea20c29b0",
-    "115-g9/u2-07/shared.html": "bf8cfc368877c90169a7a06cb0a25d359ac2f072bc1e937918724c850a395cae"
+    "assets/dualsite-u207-flow.mjs": "879dbab1839b83a6d1c2de50eabb76372a21aab10efe646915e4e5de426f58d6",
+    "assets/dualsite-u207-login.js": "654a02dc8d3d01d149f2aa125b0bfc58acb245e61535c87de6551ac05df98c7a",
+    "115-g9/u2-07/shared.html": "132a65dd4d52ecdfdd8754c04965d481e1caf2526bc6528605288d06ea88761e",
+    "115-g9/u2-07/index.html": "132a65dd4d52ecdfdd8754c04965d481e1caf2526bc6528605288d06ea88761e"
   }
 }

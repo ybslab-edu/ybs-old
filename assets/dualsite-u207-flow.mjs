@@ -197,7 +197,7 @@ export const shellCreateRoundFlow = (s) => {
     if (afterSubmit) $('task-instructions')?.scrollIntoView?.({behavior: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
   }
   // 切換關卡並重設累積答對狀態。
-  function load(i) { if (s.ri !== i) { s.previousKey = null; s.resetHints?.(); } s.ri = i; s.streak = 0; s.correctKeys = new Set(); $('verdict').hidden = true; renderRounds(); fresh(); }
+  function load(i) { if (s.ri !== i) { s.previousKey = null; s.resetHints?.(); } s.ri = i; s.streak = 0; s.correctKeys = new Set(); $('verdict').hidden = true; renderRounds(); fresh(); s.cfg.onRoundLoaded?.(s); }
   // 保留既有測試／頁面使用的入口；等級不再影響關卡顯示。
   function setLevel(l) { const i = R.findIndex(r => r.lv === l); load(i >= 0 ? i : 0); }
 
@@ -273,6 +273,7 @@ export const shellCreateJudging = (s) => {
     s.answerState = 'passed';
     s.renderStreak(); s.renderRounds(); s.changed();
     if ($('b-next')) $('b-next').onclick = () => s.load(next);
+    cfg.onRoundPassed?.(s);
   }
   // 最後一關過了，不代表整個活動完成：照實際過了幾關說（教師模式示範時直接顯示結語）
   function endMsg() {

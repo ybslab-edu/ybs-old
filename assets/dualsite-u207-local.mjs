@@ -11,6 +11,25 @@ export function checkLocal(instance,input){
   && Object.keys(input).length===3 && Object.entries(expected).every(([k,v])=>Object.hasOwn(input,k)&&input[k]===v)
   ? true : STUDENT_COPY.wrong;
 }
+// The lesson ends after the two core rounds; all four rounds keep their own records.
+function offerLessonCompletion(s){
+ if(s.teacher||s.ri>1||![0,1].every(i=>s.done.has(i)))return;
+ s.$('b-next')?.remove();
+ const verdict=s.$('verdict'),button=node('button','完成今天的任務');
+ button.type='button';button.className='btn primary';button.id='b-finish-today';
+ verdict.querySelector('#b-finish-today')?.remove();verdict.append(button);verdict.hidden=false;
+ button.onclick=()=>{
+  const page=node('section');page.id='u207-completion';page.className='u207-student u207-study';
+  page.append(node('h2','今天的任務已結束'),node('p',STUDENT_COPY.finished),
+   node('p',`核心 2／2；整個活動 ${s.done.size}／4。第 3、4 關另排時間完成；後測由老師另節安排。`),
+   node('p','這裡顯示本機完成進度；上傳結果請看頁首狀態。訪客紀錄仍待老師核對。'));
+  s.$('main').classList.add('u207-complete');s.$('main').append(page);
+  page.tabIndex=-1;page.focus();
+ };
+}
+function roundLoaded(s){
+ s.$('u207-completion')?.remove();s.$('main').classList.remove('u207-complete');offerLessonCompletion(s);
+}
 export function localConfig(manifest){
  const rounds=CORE_ROUNDS.map((r,round)=>{
   let next=0;const variants=DATASETS.filter(i=>i.round===round);
@@ -21,7 +40,8 @@ export function localConfig(manifest){
   };
  });
  return {...CORE_CONFIG,rounds:[...rounds,...EXTENSION_ROUNDS],uploadMarker:UPLOAD_MARKER,progressVersion:UPLOAD_MARKER,
-  finale:'四關皆已完成。請依老師指示獨立完成後測。'};
+  onRoundPassed:offerLessonCompletion,onRoundLoaded:roundLoaded,
+  finale:'四關皆已完成。後測由老師另節安排。'};
 }
 export async function mountOldIndividual(){
  const response=await fetch(new URL('../shared/activities/u2-07/materials/manifest.json',import.meta.url));
@@ -36,7 +56,7 @@ export async function mountOldIndividual(){
   study.append(details);
  }
  study.append(node('p','今天先完成前兩關；每關兩份不同資料都答對才過關。核心 2／2，整個活動仍是 2／4。第 3、4 關另排時間完成。'));
- study.append(node('p','第 33 分開始獨立後測；依老師指示關閉教材與 e 度，停止討論。'));
+ study.append(node('p','36～45 分個人全概念檢核；後測由老師另節安排。'));
  main.prepend(study);
  return app;
 }

@@ -1,11 +1,11 @@
-import {SOURCE_LOCATIONS} from './materials.mjs';
+import {SOURCE_LOCATIONS,DICTIONARY_MODEL} from './materials.mjs';
 import {encodeSubmission,encodePersonalSubmission,validatePersonalInstance} from './submission.mjs';
 // Keep the old isolated scaffold loadable until W7 updates the explicit export allowlist.
 const materialURL=path=>new URL(path,import.meta.url).href;
 // Display names only: submitted option values and source references remain unchanged.
 const displayNames={
  'g-east':'東門朗讀','g-west':'西門朗讀','p-red':'紅色指示牌朗讀','p-blue':'藍色指示牌朗讀',
- 'q-left':'左側入口朗讀','q-right':'右側入口朗讀',
+ 'q-left':'舞台處左轉朗讀','q-right':'舞台處右轉朗讀',
  'g-icon.png':'PNG 透明圖示','g-icon-j82.jpg':'JPEG 圖示・較清晰','g-icon-j14.jpg':'JPEG 圖示・較小',
  'g-poster.png':'PNG 海報','g-poster-j82.jpg':'JPEG 海報・較清晰','g-poster-j14.jpg':'JPEG 海報・較小'
 };
@@ -77,6 +77,7 @@ export function renderSource(parent,source,manifest){
  }else{
   const value=Object.fromEntries(Object.entries(source).filter(([k])=>!['id','type','manifest'].includes(k)));readable(box,value);
  }
+ if(kind==='dictionary'&&source.unit!==DICTIONARY_MODEL)box.append(node('p',DICTIONARY_MODEL));
  parent.append(box);return box;
 }
 export function view(instance,el,api){

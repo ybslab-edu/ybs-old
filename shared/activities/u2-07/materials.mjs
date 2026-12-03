@@ -19,10 +19,11 @@ const image = (id,set,variants,transparent=false) => ({id,type:'image-comparison
  variants:variants.map(suffix=>`materials/${set}${suffix}`),width:480,height:320,
  focus:{x:318,y:209,width:145,height:97},checkerboard:transparent,
  observation:'各版本同尺寸、同觀察區；先看全圖，再以相同倍率放大右下的小字、細線與角色邊緣。大小讀 material manifest 的實際 bytes。'});
+export const DICTIONARY_MODEL = '這是簡化的計量模型；代號、等號與每個中文字都各算 1 單位。總量＝字典＋代號串，單位不是實際位元組。';
 export const GROUP_MATERIALS = Object.freeze({
  T1:{topicId:'T1',title:'文件轉換',product:'一張入口公告更新前後對照',
   video:{node:'2-19',sections:['定義','文件轉換目的','實作 1']},
-  task:'入口志工名額改為 18，報到時間與地點都不能改。模擬轉成可編輯稿再更新，逐欄核對；比較只改檔名的做法。',
+  task:'入口志工名額改為 18；時間與地點須與原公告一致，轉換造成的差異要先校正。模擬轉成可編輯稿再更新，逐欄核對；比較只改檔名的做法。',
   sources:[{id:'G-T1-original',type:'document',format:'PDF 模擬頁',fields:{title:'次元交會入口志工公告',capacity:12,time:'09:20',place:'東側入口'}},
    {id:'G-T1-draft',type:'document',format:'轉換草稿',fields:{title:'次元交會入口志工公告',capacity:12,time:'09:20',place:'西側入口'}}],
   actions:['檢視原公告','模擬轉成可編輯稿','修改指定欄並校正轉換差異','比較僅改副檔名'],
@@ -40,14 +41,14 @@ export const GROUP_MATERIALS = Object.freeze({
   task:'要讓訪客聽到東側入口的指引。比較兩個固定朗讀片段，選擇與原文相符的片段，說明來源與輸出形式。',
   sources:[{id:'G-T3-text',type:'text',text:'Please use the east gate.',translation:'請走東側入口。'},
    {id:'G-T3-audio',type:'fixed-audio',clips:['g-east','g-west'],manifest:'materials/manifest.json'},
-   {id:'G-T3-tool',type:'tool',text:'影片示範酷英語音合成工具。本頁預先製作固定英文朗讀，不是假裝即時合成。'}],
+   {id:'G-T3-tool',type:'tool',text:'影片示範酷英語音合成工具。這裡播放事先製作的英文朗讀；修改文字後，音檔不會跟著改變。'}],
   actions:['讀原文與中文對照','播放固定片段或讀替代原文','比較內容','指出文字到聲音的方向'],
   resultFields:['固定片段','來源與輸出','適合用途'],eQuestion:'這張文字卡變成聲音後，為什麼還要對照原文？我可以核對哪個細節？'},
  T4:{topicId:'T4',title:'無損還原',product:'一張高重複職務的還原與計量卡',
   video:{node:'2-20',sections:['方式一','非破壞性']},
   task:'用字典還原職務內容，逐字對照；計入字典後比較總量，分別說明「還原完整」與「是否較小」。',
   sources:[{id:'G-T4-original',type:'text',text:'入口引導入口引導入口引導入口引導入口引導入口引導'},
-   {id:'G-T4-dictionary',type:'dictionary',dictionary:'A=入口引導',body:'AAAAAA',unit:'每字元／符號 1 單位'}],
+   {id:'G-T4-dictionary',type:'dictionary',dictionary:'A=入口引導',body:'AAAAAA',unit:DICTIONARY_MODEL}],
   actions:['展開代號','逐字核對','計算原文','計算字典＋代號串'],resultFields:['還原文字','原文與總量','完整性與大小分開解釋'],
   eQuestion:'這份資料能完全還原，含字典後也一定比較小嗎？我要比較哪兩個量？'},
  T5:{topicId:'T5',title:'圖像選擇',product:'一張依用途選圖的證據卡',
@@ -69,7 +70,7 @@ export const GROUP_MATERIALS = Object.freeze({
   eQuestion:'解包後也是三個檔案，為什麼仍可能交錯內容？可以怎麼查？'},
  T7:{topicId:'T7',title:'圖檔特性',product:'一張透明角色圖示選檔說明',
   video:{node:'2-20',sections:['非破壞性','破壞性']},
-  task:'七／八組時獨立負責透明角色圖示。讓角色貼在深淺不同背景上，比較白色矩形、邊緣與細線，說明 PNG 的點陣圖特性。',
+  task:'七／八組時獨立負責透明角色圖示。讓角色貼在深淺不同背景上，比較透明背景、邊緣與細線，說明這些版本在透明背景與壓縮失真上的差異。',
   sources:[image('G-T7-image','g-icon',['.png','-j82.jpg','-j14.jpg'],true)],
   actions:['切換棋盤／深／淺底','同區放大','比較透明與白底','選符合用途的圖檔'],
   resultFields:['選檔','透明與細線證據','無損點陣圖說明'],eQuestion:'角色周圍出現白色矩形，與壓縮細節的變化是一樣的問題嗎？怎樣分別核對？'},
@@ -77,7 +78,7 @@ export const GROUP_MATERIALS = Object.freeze({
   video:{node:'2-20',sections:['方式一','回顧']},
   task:'這個職務只出現一次。含字典計算完整總量，再與 T4 比較；不能把「沒變小」當成「不能還原」。',
   sources:[{id:'G-T8-original',type:'text',text:'舞台支援'},
-   {id:'G-T8-dictionary',type:'dictionary',dictionary:'B=舞台支援',body:'B',unit:'每字元／符號 1 單位'}],
+   {id:'G-T8-dictionary',type:'dictionary',dictionary:'B=舞台支援',body:'B',unit:DICTIONARY_MODEL}],
   actions:['展開代號','逐字核對','計入字典比較總量','與高重複案例比較'],
   resultFields:['還原文字','含字典總量','反例解釋'],eQuestion:'只出現一次的詞也能完整還原，為什麼加字典後反而更大？'}
 });

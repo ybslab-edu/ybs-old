@@ -13,7 +13,7 @@ export const CORE_ROUNDS=[
   instruction:()=>'<p>每份都要提交還原與大小、圖像選擇、ZIP 核對三項結果。先看來源再操作；兩份不同資料都答對才通過這一關。</p>',
   tip:'字典也要計量；放大同一觀察區；檔數相同仍需核對版本。',
   hints:['對照原文與還原結果，讀指定圖像用途及應交版本。','含字典總量與逐字完整性分開；透明背景用棋盤底看；解包比內容與版本。','看另一份字典與圖像示範，再回原題自己做。'],
-  learn:'無損指完整還原；有損會捨棄細節。PNG 支援無損點陣與透明，選圖仍看用途；ZIP 不會替你更正舊版本。',questionKey:i=>({round:i.round,id:i.id??i.sample})}
+  learn:'無損（非破壞性）壓縮可完整還原；有損（破壞性）壓縮會捨棄部分細節。PNG 支援無損點陣與透明，選圖仍看用途；ZIP 不會替你更正舊版本。',questionKey:i=>({round:i.round,id:i.id??i.sample})}
 ];
 export const CORE_CONFIG={week:9,termWeek:15,title:'志工成果展：一起把資訊交付好',course:'115-g9',unit:2,rounds:CORE_ROUNDS,
  finale:'課內核心為前兩關。核心 2／2 時，整個四關活動仍是 2／4；延伸關卡留待另節安排。'};

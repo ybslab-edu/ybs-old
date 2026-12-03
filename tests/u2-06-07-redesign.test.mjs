@@ -1,4 +1,4 @@
-// u2-06 改版規格由 u2-06-sheet*.test.mjs 驗證；此處保留 u2-07 原測試。
+// 核心兩關由 dualsite-u207-local*.test.mjs 驗證；此處保留未改動的延伸關與素材驗證。
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,7 +10,7 @@ function setup(dir){
  const body=new Element('body'),stored=new Map();
  const c=vm.createContext({document:{body,getElementById:id=>body.querySelector('#'+id)},window:{},localStorage:{getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v)},sessionStorage:{setItem(){}},TEACHER:{remembered:()=>true,remember(){}}});
  const run=s=>vm.runInContext(s,c,{timeout:5000});
- run(read('assets/shell.js')+'\n'+[...read(`115-g9/${dir}/index.html`).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'));
+ run(read('assets/shell.js')+'\n'+read('shared/activities/u2-07/legacy-extension.mjs').replace('export const EXTENSION_ROUNDS=ROUNDS.slice(2);','const APP=SHELL({week:9,title:"延伸關測試",rounds:ROUNDS});'));
  return {run,body,get:id=>body.querySelector('#'+id)};
 }
 const plain=x=>JSON.parse(JSON.stringify(x));
@@ -22,10 +22,10 @@ function expected(dir,i){
  return [3+i.n%2,60+i.n*3,'MUSIC-'+(i.n+11),'PNG','ZIP'];
 }
 for(const dir of ['u2-07']){
- test(`${dir} 四關全版本：獨立驗算、每欄錯答與空答拒絕，資料有差異且產題有界`,()=>{
+ test(`${dir} 延伸兩關全版本：獨立驗算、每欄錯答與空答拒絕，資料有差異且產題有界`,()=>{
   const h=setup(dir);
   assert.equal(h.run('APP.rounds.length'),4);
-  for(let r=0;r<4;r++){
+  for(let r=2;r<4;r++){
    const count=dir==='u2-07'&&r===2?4:8,contents=new Set(),answers=new Set();
    for(let n=0;n<count;n++){
     h.run(`globalThis.inst=ROUNDS[${r}].gen(()=>${n}/${count});globalThis.el=new (document.body.constructor)('div');globalThis.handle=ROUNDS[${r}].view(inst,el,{changed(){}})`);
@@ -47,7 +47,7 @@ for(const dir of ['u2-07']){
  });
  test(`${dir} 實際外框：空答、錯答留題、重送不加計、同資料不同標籤不過關、兩組完成及附件呈現`,()=>{
   const h=setup(dir);
-  for(let r=0;r<4;r++){
+  for(let r=2;r<4;r++){
    h.run(`APP.load(${r})`);assert.equal(h.get('b-send').disabled,true);
    const key=h.run('JSON.stringify(APP.inst)');h.run('document.getElementById("b-send").onclick()');assert.match(h.get('streak').textContent,/0\/2/);
    h.run('APP.handle.fill();APP.handle.get=()=>["明顯錯答"];document.getElementById("b-send").onclick()');assert.equal(h.run('JSON.stringify(APP.inst)'),key);
@@ -62,10 +62,10 @@ for(const dir of ['u2-07']){
   }
  });
 }
-test('u2-07 四關附件直接顯示，公告與解壓清單完整，無工具操作或本機紀錄',()=>{
- const html=read('115-g9/u2-07/index.html'),h=setup('u2-07');
+test('u2-07 延伸附件直接顯示，解壓清單完整，無工具操作或本機紀錄',()=>{
+ const html=read('shared/activities/u2-07/legacy-extension.mjs'),h=setup('u2-07');
  assert.doesNotMatch(html,/備用素材|未實際操作|localStorage|qReadLog|data-fallback|<details|download|Google 雲端硬碟|工具 → 語音輸入/);
- for(let r=0;r<4;r++)for(let n=0;n<(r===2?4:8);n++){
+ for(let r=2;r<4;r++)for(let n=0;n<(r===2?4:8);n++){
   const count=r===2?4:8;
   h.run(`globalThis.inst=ROUNDS[${r}].gen(()=>${n}/${count});globalThis.el=new (document.body.constructor)('div');ROUNDS[${r}].view(inst,el,{changed(){}})`);
   const attachment=h.run('el').querySelector('.quest-attach'),i=plain(h.run('inst'));
@@ -104,24 +104,12 @@ test('u2-07 第 3 關：相同圖像換用途不加計，必須換圖像才能�
 });
 // ZIP local headers + deflate：直接驗證實體包，而非只驗證頁面預期值。
 function unzip(buf){let pos=0,out={};while(buf.readUInt32LE(pos)===0x04034b50){const method=buf.readUInt16LE(pos+8),size=buf.readUInt32LE(pos+18),nameSize=buf.readUInt16LE(pos+26),extra=buf.readUInt16LE(pos+28),name=buf.subarray(pos+30,pos+30+nameSize).toString(),start=pos+30+nameSize+extra;out[name]=method===8?inflateRawSync(buf.subarray(start,start+size)):buf.subarray(start,start+size);pos=start+size}return out}
-test('u2-07 PDF、實際素材包內容與版本一致；完整燈位錯序不可只憑加總通過',()=>{
+test('u2-07 PDF、實際延伸素材包內容與版本一致',()=>{
  const h=setup('u2-07');
  for(let n=0;n<8;n++){
   const root=`../115-g9/u2-07/materials/`,files=unzip(readFileSync(new URL(root+`pack-${n+1}.zip`,import.meta.url)));
   assert.equal(Object.keys(files).length,3+n%2);assert.match(files['notice.txt'].toString(),new RegExp('名額 '+(60+n*3)+'\\n'));assert.equal(files['mark.txt'].toString().trim(),'MUSIC-'+(n+11));assert.equal(files['badge.png'].subarray(1,4).toString(),'PNG');
   const pdf=readFileSync(new URL(root+`notice-${n+1}.pdf`,import.meta.url),'ascii');
   for(const line of [`第一場名額 ${30+n*2}`,`第二場名額 ${20+n}`,`指定語音：第二場增設體驗區 ${12+n} 個名額`])assert.ok(pdf.includes(Buffer.from(line,'utf16le').swap16().toString('hex')));
-  h.run(`globalThis.i=ROUNDS[1].gen(()=>${n}/8);globalThis.a=qExpected(i)`);
-  assert.notEqual(h.run('a[0]=a[0][0]==="0"?"1"+a[0].slice(1):"0"+a[0].slice(1);ROUNDS[1].check(i,a)'),true);
  }
-});
-
-// 舊紀錄仍走同一個活動鍵與 mask 四個位元；以合成班座測試，不連雲端。
-for(const [dir,week] of [['u2-07',9]])test(dir+' 舊版紀錄保留，mask 與活動鍵相容',()=>{
- const body=new Element('body'),key='it9:w'+week+':999-1',old={mask:15,tries:[1,2,3,4,0,0],time:1},stored=new Map([[key,JSON.stringify(old)]]);
- const c=vm.createContext({document:{body,getElementById:id=>body.querySelector('#'+id)},window:{},localStorage:{getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v)},sessionStorage:{setItem(){}},TEACHER:{remembered:()=>false,remember(){}}});
- vm.runInContext(read('assets/shell.js')+'\n'+[...read(`115-g9/${dir}/index.html`).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'),c);
- body.querySelector('#in-cls').value='999';body.querySelector('#in-seat').value='1';body.querySelector('#g-go').click();
- assert.equal(JSON.parse(stored.get(key)).mask,15);assert.equal(body.querySelectorAll('#rounds .passed').length,4);
- if(dir==='u2-07'){assert.match(body.querySelector('.quest-note').textContent,/舊紀錄|舊版/);assert.match(body.querySelector('.quest-note').textContent,/不代表/)}
 });

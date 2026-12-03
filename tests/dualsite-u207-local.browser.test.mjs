@@ -10,7 +10,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('..',import.meta.url));
 async function harness(t){
  const server=createServer(async(req,res)=>{try{
-  const path=new URL(req.url,'http://127.0.0.1').pathname.replace(/^\/ybs-old\//,'');
+  const path=new URL(req.url,'http://127.0.0.1').pathname.replace(/^\/ybs-old\//,'').replace(/\/$/,'/index.html');
   let bytes=path==='assets/warmup.js'?'export function mountWarmup(){}':path==='assets/lock.js'?'':await readFile(join(root,path));
   if(extname(path)==='.html')bytes=bytes.toString().replace(/<link[^>]+https:\/\/fonts\.googleapis\.com[^>]*>/g,'');
   if(extname(path)==='.css')bytes=bytes.toString().replace(/^@import.*$/gm,'');
@@ -32,7 +32,7 @@ async function harness(t){
    return url.origin===origin?route.continue():route.abort();
   });
   const page=await context.newPage(),errors=[];page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
-  await page.goto(origin+'/ybs-old/115-g9/u2-07/shared.html');await page.waitForFunction(()=>!!window.APP);return page;
+  await page.goto(origin+'/ybs-old/115-g9/u2-07/');await page.waitForFunction(()=>!!window.APP);return page;
  }
  return {open};
 }
@@ -48,18 +48,33 @@ test('four local rounds: wrong, distinct confirmations, upload marker, refresh a
  const {open}=await harness(t);
  for(const width of [360,1280]){
   const page=await open(width);await shot(page,'login',width);await login(page);
-  assert.equal(await page.locator('.u207-study > details').count(),6);await page.locator('.u207-study > details').first().locator('summary').click();await shot(page,'sources',width);
+  assert.equal(await page.locator('.u207-study > details').count(),6);await page.locator('.u207-study > details').first().locator('summary').click();
+  const copy=await page.locator('.u207-study').innerText();assert.match(copy,/36～45 分個人/);assert.doesNotMatch(copy,/第 33 分|第33分|開始獨立後測/);await shot(page,'sources',width);
   await page.evaluate(()=>APP.load(0));const id=await page.evaluate(()=>APP.inst.id);
   await page.evaluate(()=>{APP.handle.fill();const s=document.querySelector('#stage select');s.value=[...s.options].find(o=>o.value&&o.value!==s.value).value;s.onchange();document.querySelector('#b-send').onclick();});
   await page.locator('.verdict.no').waitFor();assert.equal(await page.evaluate(()=>APP.inst.id),id);assert.equal(await page.evaluate(()=>__writes.length),0);await shot(page,'wrong',width);
   await page.locator('#b-hint').click();await page.locator('#b-hint').click();await page.locator('#b-demo').click();assert.match(await page.locator('#demo-content').innerText(),/另一份資料|名額加|5 加 2/);await shot(page,'hint-example',width);await page.locator('#b-demo-back').click();
   for(const round of [0,1,2,3]){
    if(round)await page.evaluate(r=>APP.load(r),round);
-   const first=await page.evaluate(()=>JSON.stringify(APP.inst));await correct(page);await page.locator('#b-next-group').waitFor();assert.equal(await page.evaluate(()=>__writes.length),round);
-   await page.evaluate(()=>document.querySelector('#b-send').onclick());assert.equal(await page.evaluate(()=>__writes.length),round,'resubmission cannot earn second confirmation');
+   assert.doesNotMatch(await page.locator('#stage').innerText(),/第 33 分|第33分|開始獨立後測/);
+   const beforeWrites=await page.evaluate(()=>__writes.length);
+   const first=await page.evaluate(()=>JSON.stringify(APP.inst));await correct(page);await page.locator('#b-next-group').waitFor();assert.equal(await page.evaluate(()=>__writes.length),beforeWrites);
+   await page.evaluate(()=>document.querySelector('#b-send').onclick());assert.equal(await page.evaluate(()=>__writes.length),beforeWrites,'resubmission cannot earn second confirmation');
    await page.locator('#b-next-group').click();assert.notEqual(await page.evaluate(()=>JSON.stringify(APP.inst)),first);await correct(page);
-   await page.waitForFunction(n=>__writes.length===n,round+1);await page.locator('#sync.ok').waitFor();
-   if(round===1)await shot(page,'core-two-of-four',width);
+   await page.waitForFunction(n=>__writes.length===n,beforeWrites+1);await page.locator('#sync.ok').waitFor();
+   if(round===1){
+    assert.equal(await page.locator('#rounds .passed').count(),2);
+    assert.equal(await page.locator('#b-next').count(),0,'core completion does not lead into extensions');
+    await page.getByRole('button',{name:'完成今天的任務',exact:true}).click();
+    await page.getByText('今天的任務已結束',{exact:true}).waitFor();
+    assert.match(await page.locator('#u207-completion').innerText(),/核心 2／2；整個活動 2／4/);
+    assert.match(await page.locator('#u207-completion').innerText(),/另排時間|另節安排/);
+    assert.equal(await page.locator('#stage').isVisible(),false);
+    await shot(page,'core-two-of-four',width);
+    await page.reload();await page.locator('#g-isme').click();
+    assert.equal(await page.locator('#rounds .passed').count(),2);
+    await page.getByRole('button',{name:'完成今天的任務',exact:true}).waitFor();
+   }
   }
   const writes=await page.evaluate(()=>__writes);assert.equal(writes.every(([p,d])=>p.startsWith('ybsCourses/115-g9/attempts/U1_9_')&&d.activity===9&&d.app===UPLOAD_MARKER),true);
   await shot(page,'four-complete',width);
@@ -73,6 +88,7 @@ test('historical local progress never exempts new release; existing old cloud ro
  const {open}=await harness(t),page=await open(1280);
  await page.evaluate(()=>localStorage.setItem('it9:w9:917-5',JSON.stringify({mask:15,tries:[1,1,1,1,0,0],time:Date.now()})));
  await login(page);assert.equal(await page.locator('#rounds .passed').count(),0);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('it9:w9:917-5')).mask),15,'historical progress remains intact');
  await page.evaluate(()=>__firebaseMock.documents.set('ybsCourses/115-g9/attempts/U1_9_0',{uid:'U1',activity:9,round:0,app:'ybs'}));
  await correct(page);await page.locator('#b-next-group').click();await correct(page);
  await page.waitForFunction(()=>document.querySelector('#sync').textContent.includes('舊版紀錄已存在'));
