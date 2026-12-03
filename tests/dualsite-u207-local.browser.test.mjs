@@ -20,6 +20,12 @@ async function harness(t){
  const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true});t.after(()=>browser.close());
  async function open(width){
   const context=await browser.newContext({serviceWorkers:'block',viewport:{width,height:900},deviceScaleFactor:1});t.after(()=>context.close());
+  // --unshare-net 沒有對外網卡時 Chromium 會回報離線；本套以本機 Firebase
+  // mock 模擬可用服務，連線狀態也須明確控制，所有非本機請求仍由下方攔截。
+  await context.addInitScript(()=>{
+   window.__mockOnline=true;
+   Object.defineProperty(navigator,'onLine',{get:()=>window.__mockOnline});
+  });
   await context.route('**/*',async route=>{
    const url=new URL(route.request().url());
    if(url.origin==='https://www.gstatic.com'&&url.pathname.startsWith('/firebasejs/'))return route.fulfill({contentType:'text/javascript',body:url.pathname.endsWith('firebase-app-compat.js')?await readFile(join(root,'tools/dev/firebase-mock.js'),'utf8'):'// offline mock SDK'});
@@ -99,4 +105,29 @@ test('anonymous already-exists cannot confirm the version of an unreadable histo
  await correct(page);await page.locator('#b-next-group').click();await correct(page);
  await page.locator('#b-retry').waitFor();assert.equal(await page.evaluate(()=>__writes.length),0);assert.equal(await page.evaluate(()=>YBS.hasPending()),true);
  await page.locator('#b-retry').click();await page.locator('#sync.ok').waitFor();assert.equal(await page.evaluate(()=>__writes.length),1);
+});
+test('anonymous offline completion keeps its queue until an online event uploads exactly once',async t=>{
+ const {open}=await harness(t),page=await open(360);
+ await page.locator('#g-manual').click();await page.locator('#in-cls').fill('999');await page.locator('#in-seat').fill('4');await page.locator('#g-next').click();await page.locator('#g-go').click();
+ await page.evaluate(()=>{window.__mockOnline=false;window.dispatchEvent(new Event('offline'));});
+ assert.equal(await page.evaluate(()=>navigator.onLine),false);
+ await correct(page);await page.locator('#b-next-group').click();await correct(page);
+ await page.locator('#b-retry').waitFor();
+ assert.equal(await page.locator('#rounds .passed').count(),1,'offline completion still earns local progress');
+ assert.equal(await page.evaluate(()=>__firebaseMock.attempts.length),0,'offline does not try a write');
+ assert.equal(await page.evaluate(()=>YBS.hasPending()),true);
+ const queued=await page.evaluate(marker=>JSON.parse(localStorage.getItem('ybslab:guest:'+marker+':115-g9')),UPLOAD_MARKER);
+ assert.equal(queued.queue.length,1);assert.equal(queued.receipts.length,0);
+ assert.equal(await page.locator('#sync.ok').count(),0,'pending must not look uploaded');
+ await page.evaluate(()=>{window.__mockOnline=true;window.dispatchEvent(new Event('online'));});
+ await page.locator('#sync.ok').waitFor();
+ assert.equal(await page.evaluate(()=>YBS.hasPending()),false);
+ const completed=await page.evaluate(marker=>JSON.parse(localStorage.getItem('ybslab:guest:'+marker+':115-g9')),UPLOAD_MARKER);
+ assert.equal(completed.queue.length,0);assert.equal(completed.receipts.length,1);
+ assert.equal(await page.evaluate(()=>__writes.length),1);
+ const [path,data]=await page.evaluate(()=>__writes[0]);
+ assert.match(path,/^ybsCourses\/115-g9\/guestAttempts\/guest\d+_9_0$/);
+ assert.equal(data.app,UPLOAD_MARKER);assert.equal(data.cls,'999');assert.equal(data.seat,4);assert.equal(data.verified,false);
+ await page.evaluate(async()=>{window.dispatchEvent(new Event('online'));await YBS.retry();});
+ assert.equal(await page.evaluate(()=>__firebaseMock.attempts.length),1,'online and retry cannot duplicate the upload');
 });
