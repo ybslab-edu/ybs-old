@@ -7,8 +7,21 @@ import {pathToFileURL} from 'node:url';
 import {BATCH5} from '../assets/fullrev-activities.mjs';
 import {buildBatches} from '../tools/build-fullrev-batch1.mjs';
 import {config} from './fixtures/fullrev.mjs';
-test('PR6 第 5 批沿用現行 11/19 關名及 ID，關閉模式不改頁面與素材',async()=>{
-  for(const a of BATCH5){const files=a.activity===8?[a.file,'shared/activities/u2-06/presentation.mjs','shared/activities/u2-06/view.mjs']:[a.file];const html=(await Promise.all(files.map(file=>readFile(new URL('../'+file,import.meta.url),'utf8')))).join('\n');assert.match(html,new RegExp(`week:${a.activity}`));for(const name of a.rounds)assert.ok(html.includes(name));assert.ok(html.includes('本組委託附件'));assert.doesNotMatch(html,/備用素材|未實際操作/);}
+import {localConfig} from '../assets/dualsite-u207-local.mjs';
+test('PR6 第 5 批保留活動 ID；u2-07 新入口核心兩關與延伸兩關，其他活動關名及素材不變',async()=>{
+  for(const a of BATCH5){
+   if(a.activity===9){
+    const html=await readFile(new URL('../'+a.file,import.meta.url),'utf8'),cfg=localConfig({});
+    assert.match(html,/import \{mountOldIndividual\} from '\.\.\/\.\.\/assets\/dualsite-u207-local\.mjs\?v=[^']+';/);
+    assert.match(html,/window\.APP=await mountOldIndividual\(\)/);
+    assert.equal(cfg.week,a.activity);assert.deepEqual(a.managed,[0,1,2,3]);
+    assert.deepEqual(cfg.rounds.map(r=>r.name),['把公告變成可修改、可聆聽的內容','把成果交出去，內容留得住嗎？',...a.rounds.slice(2)]);
+    const extension=await readFile(new URL('../shared/activities/u2-07/legacy-extension.mjs',import.meta.url),'utf8');
+    assert.ok(extension.includes('本組委託附件'));assert.doesNotMatch(extension,/備用素材|未實際操作/);
+    continue;
+   }
+   const files=a.activity===8?[a.file,'shared/activities/u2-06/presentation.mjs','shared/activities/u2-06/view.mjs']:[a.file];const html=(await Promise.all(files.map(file=>readFile(new URL('../'+file,import.meta.url),'utf8')))).join('\n');assert.match(html,new RegExp(`week:${a.activity}`));for(const name of a.rounds)assert.ok(html.includes(name));assert.ok(html.includes('本組委託附件'));assert.doesNotMatch(html,/備用素材|未實際操作/);
+  }
 });
 test('PR6 第 5 批私有題面、答案、素材、判題與版本不在公開產物',{skip:!process.env.YBS_WORKER_SOURCE},async t=>{
   const load=file=>import(pathToFileURL(resolve(process.env.YBS_WORKER_SOURCE,'src/formal/banks',file)).href);

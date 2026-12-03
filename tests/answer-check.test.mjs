@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {Element} from './fixtures/activity-dom.mjs';
+import {localConfig} from '../assets/dualsite-u207-local.mjs';
+import {ANSWERS} from '../shared/activities/u2-07/local-data.mjs';
 
 const shell = readFileSync(new URL('../assets/shell.js', import.meta.url), 'utf8');
 function activity(dir) {
@@ -131,10 +133,18 @@ test('保留既有容錯：前後空白、千分位、數列分隔與文字空�
   assert.equal(vm.runInContext("integer(' 1，234 ')",c),1234);
   assert.equal(vm.runInContext("integer('1234.5')",c),null);
   assert.equal(vm.runInContext("NUMOK(' 1，234 ')",c),1234);
-  for (const dir of ['u2-04','u2-07']) {
+  // u2-07 新版核心改用選項代碼；延伸整數欄由 unit-number-input 驗證。
+  for (const dir of ['u2-04']) {
     const a=activity(dir);
     assert.equal(vm.runInContext("parseNums(' 12，13、14\\n15 ').join(',')",a),'12,13,14,15');
   }
   const a=activity('u2-04');
   assert.equal(vm.runInContext("APP.rounds[0].check({w:'LOVE'}, ' love ') === true",a),true);
+  for(const r of localConfig({}).rounds.slice(0,2))for(let variant=0;variant<2;variant++){
+    const inst=r.gen(()=>0),answer=ANSWERS[inst.id];
+    assert.equal(r.check(inst,answer),true);
+    for(const [field,value] of Object.entries(answer))for(const bad of [' '+value+' ',value.toUpperCase(),12]){
+      assert.notEqual(r.check(inst,{...answer,[field]:bad}),true,'新版選項代碼須完整吻合');
+    }
+  }
 });

@@ -3,21 +3,46 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import vm from 'node:vm';
 import {source as u206Source} from './fixtures/u2-06-sheet.mjs';
+import {localConfig} from '../assets/dualsite-u207-local.mjs';
+import {ANSWERS} from '../shared/activities/u2-07/local-data.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-for(const dir of ['u2-03','u2-04','u2-05','u2-06','u2-07'])test(dir+' 每關多種子拆步驟使用題目內容、保留資料且不列最終答案',()=>{
+for(const dir of ['u2-03','u2-04','u2-05','u2-06'])test(dir+' 每關多種子拆步驟使用題目內容、保留資料且不列最終答案',()=>{
  const c=vm.createContext({SHELL:cfg=>cfg,console});
  vm.runInContext(read('assets/shell.js').slice(read('assets/shell.js').indexOf('const PICK ='))+'\n'+(dir==='u2-06'?u206Source():[...read('115-g9/'+dir+'/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'))+'\nglobalThis.rounds=ROUNDS;',c);
  for(const [index,r] of c.rounds.entries())for(let seed=1;seed<=30;seed++){
   let state=seed,calls=0;const rnd=()=>{if(++calls>100000)throw Error('產題超過上限');state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296};
   const i=r.gen(rnd),before=JSON.stringify(i),text=r.steps(i);
   assert.equal(JSON.stringify(i),before);assert.ok(text.length>35);assert.doesNotMatch(text,/undefined|NaN|答案是|正解是/);
-  const inputs=(dir==='u2-06'||dir==='u2-07')?[i.t]:dir==='u2-05'?[i.t,...(index===0?[i.rows.length]:index===1?[i.audience,i.fields.length]:index===2?[i.parent,i.questions.length]:[i.rows.length,i.job,i.slot])]:dir==='u2-03'&&index===1?[i.t.toString(2).padStart(6,'0')]:i.members?[i.members,i.n,...i.v]:i.items?i.items.map(x=>Array.isArray(x)?x[0]:x.q):i.rows?[i.rows.length,i.rows[0].c,i.rows[0].s]:i.bits?[i.bits,i.kib,i.amount]:i.members?[i.members,i.n]:i.w?[dir==='u2-04'&&index===0?[...i.w].map(c=>c.charCodeAt(0)).join('、'):i.w]:i.s?[i.s]:i.b&&Array.isArray(i.b)?[i.b.length]:i.n?[i.n]:[i.t];
+  const inputs=dir==='u2-06'?[i.t]:dir==='u2-05'?[i.t,...(index===0?[i.rows.length]:index===1?[i.audience,i.fields.length]:index===2?[i.parent,i.questions.length]:[i.rows.length,i.job,i.slot])]:dir==='u2-03'&&index===1?[i.t.toString(2).padStart(6,'0')]:i.members?[i.members,i.n,...i.v]:i.items?i.items.map(x=>Array.isArray(x)?x[0]:x.q):i.rows?[i.rows.length,i.rows[0].c,i.rows[0].s]:i.bits?[i.bits,i.kib,i.amount]:i.members?[i.members,i.n]:i.w?[dir==='u2-04'&&index===0?[...i.w].map(c=>c.charCodeAt(0)).join('、'):i.w]:i.s?[i.s]:i.b&&Array.isArray(i.b)?[i.b.length]:i.n?[i.n]:[i.t];
   for(const input of inputs)assert.ok(text.includes(String(input)),`${r.name}: 缺少實際題目 ${input}`);
   if(dir==='u2-03'&&(index===0||index===2))assert.ok(!text.includes(i.t.toString(2).padStart(index===0?5:8,'0')),'不列完整亮暗答案');
   if(dir==='u2-03'&&index===1)assert.ok(!text.includes('＝'+i.t),'不列加總結果');
   if(dir==='u2-04'&&index===0)assert.ok(!text.includes(i.w),'不解出整句');
   if(dir==='u2-04'&&index===1)assert.ok(!text.includes([...i.w].map(c=>c.charCodeAt(0)).join(' ')),'不列編碼答案');
-  if(dir==='u2-07'&&index===1)assert.ok(!text.includes(vm.runInContext('qRun',c)(i.encode).join(' ')),'不列壓縮答案');
+ }
+});
+
+// 新入口使用模組提示；舊核心燈牌題已退場，只驗證實際掛載的四關。
+test('u2-07 新版核心提示與延伸拆步驟保留資料且不列答案',()=>{
+ const rounds=localConfig({}).rounds;
+ assert.equal(rounds.length,4);
+ for(const [index,r] of rounds.entries())for(let seed=1;seed<=30;seed++){
+  let state=seed,calls=0;
+  const rnd=()=>{if(++calls>100000)throw Error('產題超過上限');state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296};
+  const i=r.gen(rnd),before=JSON.stringify(i),text=r.steps(i);
+  assert.equal(JSON.stringify(i),before);assert.ok(text.length>35);
+  assert.doesNotMatch(text,/undefined|NaN|答案是|正解是/);
+  if(index<2){
+   assert.equal(text,'<p>'+r.hints[1]+'</p>');
+   assert.match(text,index===0?/口述成文.*文字成聲音/:/總量.*完整性.*透明背景.*內容與版本/);
+   for(const answer of Object.values(ANSWERS[i.id]))assert.ok(!text.includes(answer),'不列本題選項代碼');
+   for(const card of i.cards)for(const option of card.options)assert.ok(!text.includes(option.label),'不列選項原文');
+  }else{
+   assert.ok(text.includes(i.t),'保留實際任務標記');
+   assert.match(text,/本組委託附件/);
+   if(index===2)assert.doesNotMatch(text,/原圖有 [68] 條|壓縮圖.*[34] 條|可以接受|不能接受/);
+   else assert.ok(!text.includes(i.code)&&!text.includes('公告名額 '+i.capacity),'不列附件答案');
+  }
  }
 });
 
@@ -309,7 +334,8 @@ for(const dir of readdirSync(new URL('../115-g9/',import.meta.url)).filter(d=>/^
   node.querySelector=()=>node;node.querySelectorAll=()=>[];node.previousElementSibling=node;
   const c=vm.createContext({SHELL:cfg=>cfg,console,document:{getElementById:()=>node,addEventListener(){},body:node}});
   const shell=read('assets/shell.js');
-  vm.runInContext(shell.slice(shell.indexOf('const PICK ='))+'\n'+(dir==='u2-06'?u206Source():[...read('115-g9/'+dir+'/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'))+'\nthis.rounds=APP.rounds;',c);
+  if(dir==='u2-07')c.rounds=localConfig({}).rounds;
+  else vm.runInContext(shell.slice(shell.indexOf('const PICK ='))+'\n'+(dir==='u2-06'?u206Source():[...read('115-g9/'+dir+'/index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'))+'\nthis.rounds=APP.rounds;',c);
   let captured;
   c.captureClassify=(_el,items,labels)=>{
    captured={items,labels};let answers=items.map(()=>null);

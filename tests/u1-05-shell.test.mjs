@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import vm from 'node:vm';
 import {source as u206Source} from './fixtures/u2-06-sheet.mjs';
+import {source as u207Source} from './fixtures/u2-07-local.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=read('115-g9/u1-05/index.html');
 const page=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).join('\n');
@@ -59,17 +60,17 @@ class Element {
   focus() {}
 }
 
-function setup({old,failSave=false,teacher=false,random=0.5,source=page}={}) {
+function setup({old,failSave=false,teacher=false,random=0.5,source=page,moduleShell=''}={}) {
   const body=new Element('body'), stored=new Map();
   if(old)stored.set('it9:w1:999-1',JSON.stringify(old));
   const uploads=[];
-  const document={body,getElementById:id=>body.querySelector('#'+id)};
+  const document={body,createElement:tag=>new Element(tag),getElementById:id=>body.querySelector('#'+id)};
   const context=vm.createContext({document,window:{},Math:Object.assign(Object.create(Math),{random:()=>random}),
     localStorage:{getItem:k=>stored.get(k)??null,setItem:(k,v)=>{if(failSave)throw Error('synthetic quota');stored.set(k,v)}},
     sessionStorage:{setItem(){}},TEACHER:{remembered:()=>teacher,remember(){}},
     YBS:{enabled:()=>true,profile:()=>({email:'synthetic@example.invalid'}),flush(){},button(){},status(){},submit:x=>uploads.push(x)},
     setTimeout:f=>{f()},matchMedia:()=>({matches:true})});
-  vm.runInContext(read('assets/shell.js')+'\n'+source,context,{timeout:1000});
+  vm.runInContext((moduleShell||read('assets/shell.js'))+'\n'+source,context,{timeout:1000});
   const get=id=>document.getElementById(id), evaluate=s=>vm.runInContext(s,context,{timeout:1000});
   if(!teacher){get('in-cls').value='999';get('in-seat').value='1';get('g-go').onclick()}
   return {context,evaluate,get,stored,uploads,progress:()=>JSON.parse(stored.get('it9:w1:999-1')),
@@ -134,34 +135,34 @@ test('儲存失敗沿用 shell 提示；教師示範不儲存也不上傳',async
 });
 
 
-test('其餘使用預設選項的 27 頁，沿用兩次送出、錯答保留累積次數與六格進度',()=>{
+test('其餘使用預設選項的 27 頁，沿用兩次送出、錯答保留累積次數與六格進度',async()=>{
   let count=0;
   for(const dir of readdirSync(new URL('../115-g9/',import.meta.url))){
     if(['u1-05','u1-06','u2-01'].includes(dir)||!/^u\d+-\d+$/.test(dir))continue;
     const source=read('115-g9/'+dir+'/index.html');
-    if(!/assets\/(?:shell\.js|dualsite-u206-shell\.mjs)/.test(source))continue;
-    const scripts=dir==='u2-06'?u206Source():[...source.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).join('\n');
+    if(!/assets\/(?:shell\.js|dualsite-u206-shell\.mjs|dualsite-u207-local\.mjs)/.test(source))continue;
+    const scripts=dir==='u2-07'?u207Source():dir==='u2-06'?u206Source():[...source.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).join('\n');
     const context=vm.createContext({});
-    vm.runInContext(read('assets/shell.js').replace('const SHELL =','const sharedShell =')+
+    vm.runInContext((dir==='u2-07'?'':read('assets/shell.js').replace('const SHELL =','const sharedShell ='))+
       '\nconst SHELL=cfg=>{globalThis.config=cfg};\n'+scripts,context,{timeout:1000});
     const cfg=context.config;
     assert.equal(cfg.progressLength,undefined,dir);assert.equal(cfg.rememberIdentity,undefined,dir);
     for(const r of cfg.rounds){assert.equal(r.confirmations,undefined,dir);assert.equal(r.manualAttempt,undefined,dir)}
     // 使用實際頁面的設定與關卡名稱，注入合成作答來驗證 shell 預設流程。
     const fixture=JSON.stringify({...cfg,rounds:cfg.rounds.map(r=>({name:r.name,lv:r.lv}))});
-    const h=setup({source:`let reply=true,answer=0,draw=0;const cfg=${fixture};
+    const h=setup({moduleShell:dir==='u2-07'?u207Source({shell:true,mount:false}):'',source:`let reply=true,answer=0,draw=0;const cfg=${fixture};
       cfg.rounds=cfg.rounds.map(r=>({...r,gen:()=>({n:++draw}),view:()=>({get:()=>answer}),check:()=>reply}));
       const APP=SHELL(cfg);`});
     const key='it9:w'+cfg.week+':999-1'+(cfg.progressVersion?':'+cfg.progressVersion:''),send=()=>h.get('b-send').onclick();
-    send();assert.equal(h.get('verdict').className,'verdict mid',dir);
-    h.get('b-next-group').onclick();h.evaluate('reply="合成錯答"');send();assert.equal(h.get('verdict').className,'verdict no',dir);
-    h.evaluate('reply=true;answer++');send();assert.equal(h.get('verdict').className,'verdict ok',dir);
+    await send();assert.equal(h.get('verdict').className,'verdict mid',dir);
+    h.get('b-next-group').onclick();h.evaluate('reply="合成錯答"');await send();assert.equal(h.get('verdict').className,'verdict no',dir);
+    h.evaluate('reply=true;answer++');await send();assert.equal(h.get('verdict').className,'verdict ok',dir);
     const progress=JSON.parse(h.stored.get(key));
     assert.equal(progress.mask,1,dir);assert.deepEqual(progress.tries,[3,0,0,0,0,0],dir);
     assert.equal(h.uploads.length,1,dir);assert.equal(h.uploads[0].tries,3,dir);
     count++;
   }
-  // u2-01 遷移前未載入 shell，原本也未計入；明確排除後實際仍為 27 頁。
+  // 包含 u2-07 新版模組外框；排除三個自訂演出流程後仍為 27 頁。
   assert.equal(count,27);
 });
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {Element} from './fixtures/activity-dom.mjs';
+import {localConfig} from '../assets/dualsite-u207-local.mjs';
 
 // 直接載入活動的產題、輸入處理與判定；不啟動登入、不連網。
 function activity(dir) {
@@ -46,12 +47,23 @@ for (const dir of ['u2-04']) {
   });
 }
 
-// u2-07 改為合併燈牌關：保留完整還原與編碼兩個答案，檢查編碼輸入容錯。
-test('u2-07 合併燈牌關：合法分隔保留，負號、小數、垃圾字元不通過',()=>{
- const c=activity('u2-07');c.el=new Element('div');
- vm.runInContext("const R=APP.rounds[1],inst=R.gen(()=>0.2),handle=R.view(inst,el,{changed(){}});handle.fill();",c);
- c.input=c.el.querySelector('[data-answer="1"]');
- const numbers=vm.runInContext('qRun(inst.encode)',c);
- for(const text of [numbers.join(' '),numbers.join('\n'),numbers.join('，'),'  '+numbers.join(' ')+'  ']){c.input.value=text;assert.equal(vm.runInContext('R.check(inst,handle.get())',c),true)}
- for(const text of ['',numbers.map(n=>'-'+n).join(' '),numbers.join('abc'),numbers.join('.'),numbers.join(' ')+'xyz','Infinity',numbers.slice(1).join(' ')]){c.input.value=text;assert.notEqual(vm.runInContext('R.check(inst,handle.get())',c),true)}
+// 新版核心使用選項代碼；數字輸入回歸針對仍掛載的第 3、4 關。
+test('u2-07 延伸兩關：數字欄接受整數，拒絕負號、小數、垃圾與分隔字元',()=>{
+ const rounds=localConfig({}).rounds;
+ assert.equal(rounds.length,4);
+ for(const round of [2,3])for(let variant=0;variant<(round===2?4:8);variant++){
+  const r=rounds[round],i=r.gen(()=>variant/(round===2?4:8)),el=new Element('div');
+  const handle=r.view(i,el,{changed(){}});handle.fill();
+  assert.equal(handle.ready(),true);assert.equal(r.check(i,handle.get()),true);
+  for(const field of [0,1]){
+   const input=el.querySelector('[data-answer="'+field+'"]'),number=Number(input.value);
+   for(const text of [String(number),'  '+number+'  ']){
+    input.value=text;assert.equal(r.check(i,handle.get()),true,text);
+   }
+   for(const text of ['', '-'+number,number+'.0','+'+number,number+'e0','0x'+number.toString(16),number+'xyz','Infinity',number+' '+number,number+'，'+number,String(number+1)]){
+    input.value=text;assert.notEqual(r.check(i,handle.get()),true,text);
+   }
+   handle.fill();
+  }
+ }
 });
