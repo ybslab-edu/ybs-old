@@ -1,0 +1,10 @@
+/* Old-site framing; teaching styles are copied unchanged from the shared source. */
+.u207-study{margin-block:24px;padding:16px;border:1px solid #47546e;border-radius:12px;background:#171e2a}
+#stage.u207-student{padding:0;max-width:none}#stage select{font:inherit;min-height:48px;max-width:100%}
+.quest-answers{display:grid;gap:16px}.quest-answers label{display:grid;gap:8px;min-width:0}
+.quest-answers input,.quest-answers select{font:inherit;width:100%;min-width:0;min-height:44px}
+.quest-table{width:100%;border-collapse:collapse;table-layout:fixed}.quest-table td,.quest-table th{overflow-wrap:anywhere;padding:8px;border:1px solid #47546e}
+.quest-media{max-width:100%;height:auto}.quest-source{white-space:pre-wrap;overflow-wrap:anywhere}
+#demo-content .u207-source{color:#eef1f7}#demo-content .u207-media-grid{max-width:100%}
+
+#main.u207-complete > .sec,#main.u207-complete > .u207-study:not(#u207-completion),#main.u207-complete #rounds,#main.u207-complete .activity-subtitle{display:none}

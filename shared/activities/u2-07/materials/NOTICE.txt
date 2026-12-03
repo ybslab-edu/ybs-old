@@ -1,0 +1,3 @@
+圖像與朗讀文字：本活動原創合成素材，沿用專案 LICENSE。
+固定音檔以本機 Carnegie Mellon University Flite cmu_us_slt 產生；不散布軟體或聲音模型。
+不是因材網、酷英或學生錄音；不代表上述機構推薦本活動。

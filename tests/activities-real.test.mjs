@@ -5,22 +5,23 @@ import {readFileSync,readdirSync} from 'node:fs';
 import vm from 'node:vm';
 import {Element} from './fixtures/activity-dom.mjs';
 import {source as u206Source} from './fixtures/u2-06-sheet.mjs';
+import {source as u207Source,globals as u207Globals} from './fixtures/u2-07-local.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const shell=read('assets/shell.js');
 const seeds=[1,7,42,2026,0x12345678,0x7fffffff,0x80000000,0xffffffff];
 function activity(dir){
   const html=read(`115-g9/${dir}/index.html`),body=new Element('body');
-  const context=vm.createContext({document:{body,addEventListener(){},createElement:t=>new Element(t),getElementById:id=>body.querySelector('#'+id)},
+  const context=vm.createContext({...u207Globals,document:{body,addEventListener(){},createElement:t=>new Element(t),getElementById:id=>body.querySelector('#'+id)},
     window:{},localStorage:{getItem:()=>null,setItem(){}},sessionStorage:{setItem(){}},
     TEACHER:{remembered:()=>false,remember(){}},setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:()=>0,
     matchMedia:()=>({matches:true})});
   const run=(source,timeout=1000)=>vm.runInContext(source,context,{timeout});
   // 控制 Math.random（自訂活動也會用到），同時限制傳入 gen 的 rnd 呼叫數。
   run(`let state=1,calls=0;function rnd(){if(++calls>100000)throw Error('產題亂數超過 100000 次');state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296}Math.random=rnd;`);
-  run(dir==='u2-06'?read('assets/xp.js')+'\n'+u206Source({shell:true}):shell+'\n'+[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'));
+  run(dir==='u2-07'?u207Source({shell:true}):dir==='u2-06'?read('assets/xp.js')+'\n'+u206Source({shell:true}):shell+'\n'+[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'));
   return {run,context};
 }
-const dirs=readdirSync(new URL('../115-g9/',import.meta.url)).filter(d=>/^u\d+-\d+$/.test(d)&&/assets\/(?:shell\.js|dualsite-u206-shell\.mjs)/.test(read(`115-g9/${d}/index.html`)));
+const dirs=readdirSync(new URL('../115-g9/',import.meta.url)).filter(d=>/^u\d+-\d+$/.test(d)&&/assets\/(?:shell\.js|dualsite-u206-shell\.mjs|dualsite-u207-local\.mjs)/.test(read(`115-g9/${d}/index.html`)));
 test('使用 shell 活動清單完整（新增活動會自動納入）',()=>assert.equal(dirs.length,30));
 for(const dir of dirs){
   test(`${dir}：所有實際 gen/view/fill/get/check，多種子有界產題、正解與錯答`,()=>{

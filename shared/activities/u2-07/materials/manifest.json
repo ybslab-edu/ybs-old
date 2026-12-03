@@ -1,0 +1,440 @@
+{
+  "schema": "u207-materials-v1",
+  "purpose": "synthetic-learning-materials",
+  "width": 480,
+  "height": 320,
+  "imageNotice": "PNG 與 JPEG 由同一份 SVG 像素生成；JPEG 白底不含透明。SVG 是重製來源，不作 PNG／JPEG 判題選項。所有大小為實際檔案 bytes。",
+  "audioNotice": "本機 Flite 固定英文朗讀附中文對照；不是酷英原音，也不在瀏覽器即時合成。可讀英文原文為無聲替代，中文只供理解。",
+  "files": [
+    {
+      "id": "g-poster-source",
+      "path": "materials/g-poster.svg",
+      "bytes": 3914,
+      "sha256": "b1891beccda519eeca1dfba506aa6ec692f83a91d340d2ab3a9ce6e147c06a7e",
+      "kind": "source-vector",
+      "set": "g-poster",
+      "synthetic": true
+    },
+    {
+      "id": "g-poster",
+      "path": "materials/g-poster.png",
+      "bytes": 18937,
+      "sha256": "d85bcfaa665a5a3bbd227e41e40f1e1083eb0d27720b3560511e855198cf2ec3",
+      "kind": "image",
+      "set": "g-poster",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工海報，右下觀察區為 GATE A、16:20 與細線。",
+      "mime": "image/png",
+      "transparent": false
+    },
+    {
+      "id": "g-poster-j82",
+      "path": "materials/g-poster-j82.jpg",
+      "bytes": 12021,
+      "sha256": "65e5145b21d282e9bb38faa9e21977d108915a1ad44550ec39a7d83321babb07",
+      "kind": "image",
+      "set": "g-poster",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工海報，右下觀察區為 GATE A、16:20 與細線。",
+      "mime": "image/jpeg",
+      "transparent": false,
+      "quality": 82
+    },
+    {
+      "id": "g-poster-j14",
+      "path": "materials/g-poster-j14.jpg",
+      "bytes": 4119,
+      "sha256": "589a87722fb3404f5ac39c41c25df1a81a0fd84278d54c7f0568b0d068fd9e3d",
+      "kind": "image",
+      "set": "g-poster",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工海報，右下觀察區為 GATE A、16:20 與細線。",
+      "mime": "image/jpeg",
+      "transparent": false,
+      "quality": 14
+    },
+    {
+      "id": "g-icon-source",
+      "path": "materials/g-icon.svg",
+      "bytes": 3857,
+      "sha256": "a4eee234b680007c4f0fc02200027a69402c9d0a0238541ec7964c2b6a2fe3ce",
+      "kind": "source-vector",
+      "set": "g-icon",
+      "synthetic": true
+    },
+    {
+      "id": "g-icon",
+      "path": "materials/g-icon.png",
+      "bytes": 14745,
+      "sha256": "6beb8c5072e7fa852e67d99dec7740ccf5805ec972358df5775a03f1d35e830d",
+      "kind": "image",
+      "set": "g-icon",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工角色圖示，右下觀察區為 A、12 與細線。",
+      "mime": "image/png",
+      "transparent": true
+    },
+    {
+      "id": "g-icon-j82",
+      "path": "materials/g-icon-j82.jpg",
+      "bytes": 11669,
+      "sha256": "a77d2575ab8926238cd42deed6e3b5f3acc827f06f6f0d2b37b329a8e17533f2",
+      "kind": "image",
+      "set": "g-icon",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工角色圖示，右下觀察區為 A、12 與細線。",
+      "mime": "image/jpeg",
+      "transparent": false,
+      "quality": 82
+    },
+    {
+      "id": "g-icon-j14",
+      "path": "materials/g-icon-j14.jpg",
+      "bytes": 4235,
+      "sha256": "5ee0a8aa14371c2cda67d85a9373d0c31f11c682e2555b845056bb8c6731dd06",
+      "kind": "image",
+      "set": "g-icon",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工角色圖示，右下觀察區為 A、12 與細線。",
+      "mime": "image/jpeg",
+      "transparent": false,
+      "quality": 14
+    },
+    {
+      "id": "p-poster-source",
+      "path": "materials/p-poster.svg",
+      "bytes": 3914,
+      "sha256": "c34e9664d35f70de6b5ac3ce3fa5ce19809b39fb46fe56419c2f2e402bba334b",
+      "kind": "source-vector",
+      "set": "p-poster",
+      "synthetic": true
+    },
+    {
+      "id": "p-poster",
+      "path": "materials/p-poster.png",
+      "bytes": 18839,
+      "sha256": "4c1987020434d590f796b5d4fc2dadc833f315b42a0f2fb58a22284c367267c8",
+      "kind": "image",
+      "set": "p-poster",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工海報，右下觀察區為 GATE C、14:35 與細線。",
+      "mime": "image/png",
+      "transparent": false
+    },
+    {
+      "id": "p-poster-j82",
+      "path": "materials/p-poster-j82.jpg",
+      "bytes": 12007,
+      "sha256": "81683d224786098adb2d38e526845a580df3f853032efd3d3b92de5c865c3f2e",
+      "kind": "image",
+      "set": "p-poster",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工海報，右下觀察區為 GATE C、14:35 與細線。",
+      "mime": "image/jpeg",
+      "transparent": false,
+      "quality": 82
+    },
+    {
+      "id": "p-poster-j14",
+      "path": "materials/p-poster-j14.jpg",
+      "bytes": 4111,
+      "sha256": "ddd0db8ab4599d627b192af4870d4cd7e451439ca00c292ddc2e468231fc1d50",
+      "kind": "image",
+      "set": "p-poster",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工海報，右下觀察區為 GATE C、14:35 與細線。",
+      "mime": "image/jpeg",
+      "transparent": false,
+      "quality": 14
+    },
+    {
+      "id": "q-icon-source",
+      "path": "materials/q-icon.svg",
+      "bytes": 3857,
+      "sha256": "cde64aa56f8853b4b445d9a1958b359846b500c0c30445ee0b7b6db58d030992",
+      "kind": "source-vector",
+      "set": "q-icon",
+      "synthetic": true
+    },
+    {
+      "id": "q-icon",
+      "path": "materials/q-icon.png",
+      "bytes": 14801,
+      "sha256": "4a27527b00a4bf18a8baa2923f5cda11d22ebc66ab47054b41860060901fb2e9",
+      "kind": "image",
+      "set": "q-icon",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工角色圖示，右下觀察區為 B、27 與細線。",
+      "mime": "image/png",
+      "transparent": true
+    },
+    {
+      "id": "q-icon-j82",
+      "path": "materials/q-icon-j82.jpg",
+      "bytes": 11672,
+      "sha256": "2eab530acf37f5611d1b8146a3e20e6dd8d9be4d4b6e7b743480a3937a6f3361",
+      "kind": "image",
+      "set": "q-icon",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工角色圖示，右下觀察區為 B、27 與細線。",
+      "mime": "image/jpeg",
+      "transparent": false,
+      "quality": 82
+    },
+    {
+      "id": "q-icon-j14",
+      "path": "materials/q-icon-j14.jpg",
+      "bytes": 4234,
+      "sha256": "2a591697b0353b63b831748feebf969e47b3d9d046872ec7dd276d81779c2a4a",
+      "kind": "image",
+      "set": "q-icon",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工角色圖示，右下觀察區為 B、27 與細線。",
+      "mime": "image/jpeg",
+      "transparent": false,
+      "quality": 14
+    },
+    {
+      "id": "h-icon-source",
+      "path": "materials/h-icon.svg",
+      "bytes": 3857,
+      "sha256": "7e764b6c1a152f9569861f93f505a462792a5cfc8a0b5bb02933b45f261e93e1",
+      "kind": "source-vector",
+      "set": "h-icon",
+      "synthetic": true
+    },
+    {
+      "id": "h-icon",
+      "path": "materials/h-icon.png",
+      "bytes": 14912,
+      "sha256": "506f9b652ceb7de9ad47a9377c07227c2ecf2098443e4af7319568f1a89fa5f4",
+      "kind": "image",
+      "set": "h-icon",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工角色圖示，右下觀察區為 D、39 與細線。",
+      "mime": "image/png",
+      "transparent": true
+    },
+    {
+      "id": "h-icon-j82",
+      "path": "materials/h-icon-j82.jpg",
+      "bytes": 11674,
+      "sha256": "1adac5e354b86d4515f102f336975cebc0bc0f0b241e39083273635213b5b29b",
+      "kind": "image",
+      "set": "h-icon",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工角色圖示，右下觀察區為 D、39 與細線。",
+      "mime": "image/jpeg",
+      "transparent": false,
+      "quality": 82
+    },
+    {
+      "id": "h-icon-j14",
+      "path": "materials/h-icon-j14.jpg",
+      "bytes": 4237,
+      "sha256": "a479796b9fe65e57c6d2feb059f2d8172dad5b152310f7243805bae1687f6150",
+      "kind": "image",
+      "set": "h-icon",
+      "width": 480,
+      "height": 320,
+      "focus": {
+        "x": 318,
+        "y": 209,
+        "width": 145,
+        "height": 97
+      },
+      "alt": "次元交會志工角色圖示，右下觀察區為 D、39 與細線。",
+      "mime": "image/jpeg",
+      "transparent": false,
+      "quality": 14
+    },
+    {
+      "id": "g-east",
+      "path": "materials/g-east.wav",
+      "bytes": 56364,
+      "sha256": "f86bdc1755ffe2537031ad9650cdd7fbb858eb92a020c39487e99d8c046a3e3f",
+      "kind": "audio",
+      "mime": "audio/wav",
+      "text": "Please use the east gate.",
+      "translation": "請走東側入口。",
+      "language": "en-US",
+      "voice": "Flite cmu_us_slt",
+      "sampleRate": 16000,
+      "durationSeconds": 1.76,
+      "fixed": true
+    },
+    {
+      "id": "g-west",
+      "path": "materials/g-west.wav",
+      "bytes": 58924,
+      "sha256": "01f379226f30fcdc731fc3ec4116551f791e9f200807ab5fefb1e4039695c49a",
+      "kind": "audio",
+      "mime": "audio/wav",
+      "text": "Please use the west gate.",
+      "translation": "請走西側入口。",
+      "language": "en-US",
+      "voice": "Flite cmu_us_slt",
+      "sampleRate": 16000,
+      "durationSeconds": 1.84,
+      "fixed": true
+    },
+    {
+      "id": "p-blue",
+      "path": "materials/p-blue.wav",
+      "bytes": 70284,
+      "sha256": "641636093ac5591bfc49e5a480240dae65d39144a2a315ba7cc023266f8a6b30",
+      "kind": "audio",
+      "mime": "audio/wav",
+      "text": "Please follow the blue signs.",
+      "translation": "請沿藍色指示牌前進。",
+      "language": "en-US",
+      "voice": "Flite cmu_us_slt",
+      "sampleRate": 16000,
+      "durationSeconds": 2.195,
+      "fixed": true
+    },
+    {
+      "id": "p-red",
+      "path": "materials/p-red.wav",
+      "bytes": 68844,
+      "sha256": "6a84829e28a301580a607726b0c900866d9334eb852b754f2f8d30825e4a26ae",
+      "kind": "audio",
+      "mime": "audio/wav",
+      "text": "Please follow the red signs.",
+      "translation": "請沿紅色指示牌前進。",
+      "language": "en-US",
+      "voice": "Flite cmu_us_slt",
+      "sampleRate": 16000,
+      "durationSeconds": 2.15,
+      "fixed": true
+    },
+    {
+      "id": "q-left",
+      "path": "materials/q-left.wav",
+      "bytes": 75404,
+      "sha256": "f4f2bc6fc92ce165a29ad3e9a9ff7d03bc535f9b20162de9a11086a6bb3b07c8",
+      "kind": "audio",
+      "mime": "audio/wav",
+      "text": "Please turn left at the stage.",
+      "translation": "請在舞台處左轉。",
+      "language": "en-US",
+      "voice": "Flite cmu_us_slt",
+      "sampleRate": 16000,
+      "durationSeconds": 2.355,
+      "fixed": true
+    },
+    {
+      "id": "q-right",
+      "path": "materials/q-right.wav",
+      "bytes": 72204,
+      "sha256": "a29f85563c7794b9edd46f5ac0fc89bc1944996598649c818bdaf1d957af71fd",
+      "kind": "audio",
+      "mime": "audio/wav",
+      "text": "Please turn right at the stage.",
+      "translation": "請在舞台處右轉。",
+      "language": "en-US",
+      "voice": "Flite cmu_us_slt",
+      "sampleRate": 16000,
+      "durationSeconds": 2.255,
+      "fixed": true
+    }
+  ]
+}
