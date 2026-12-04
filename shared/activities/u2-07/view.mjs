@@ -44,9 +44,9 @@ export function renderSource(parent,source,manifest){
  const kind=source.type??(source.variants?'image-comparison':source.clips?'fixed-audio':source.fields?'document':source.dictionary?'dictionary':source.required||source.files?'file-list':'text');
  box.classList.add('source-'+kind);
  if(source.id)box.dataset.sourceRef=source.id;
- const title=source.id?displayName(source.id).split('／').at(-1):source.format??({document:'原始公告',transcript:'口述逐字稿','recognition-draft':'辨識草稿',dictionary:'字典與代號串','file-list':'交付檔案','image-comparison':'同區圖像比較','fixed-audio':'固定朗讀',text:'原始文字'})[kind]??'來源資料';
+ const title=source.id?displayName(source.id).split('／').at(-1):source.format??({document:'原始公告',transcript:'口述逐字稿','recognition-draft':'辨識草稿',dictionary:'字典與代號串','file-list':'交付檔案','image-comparison':'同區圖像比較','fixed-audio':'朗讀稿',text:'原始文字'})[kind]??'來源資料';
  const head=node('div');head.className='source-heading';
- head.append(node('span',kind==='document'?'文件':kind==='transcript'?'口述':kind==='recognition-draft'?'辨識':kind==='file-list'?'檔案':kind==='fixed-audio'?'聆聽':kind==='image-comparison'?'圖像':'來源'),node('h4',title));box.append(head);
+ head.append(node('span',kind==='document'?'文件':kind==='transcript'?'口述':kind==='recognition-draft'?'辨識':kind==='file-list'?'檔案':kind==='fixed-audio'?'朗讀稿':kind==='image-comparison'?'圖像':'來源'),node('h4',title));box.append(head);
  if(kind==='image-comparison'||source.variants){
   box.append(node('p','比較同一區域的小字、細線與邊緣，再看檔案大小。'));
   const grid=node('div');grid.className='u207-media-grid';
@@ -63,10 +63,10 @@ export function renderSource(parent,source,manifest){
   const background=select('比較圖像背景',['棋盤','深色','淺色']);background.field.value='棋盤';
   background.field.onchange=()=>box.dataset.background=background.field.value;box.append(background.wrap,grid);
  }else if(kind==='fixed-audio'||source.clips){
-  box.append(node('p','可播放或直接讀原文；這些是固定片段，改字不會產生新聲音。'));
+  box.append(node('p','請你閱讀各片段的朗讀稿與中文對照，再核對原文內容；這裡以文字呈現固定片段。'));
   for(const id of source.clips){const file=manifest?.files?.find(f=>f.id===id&&f.kind==='audio');if(!file)continue;
-   const clip=node('div');clip.className='u207-audio-clip';clip.append(node('h5',displayName(id)),node('p',file.text),node('p',file.translation));
-   const audio=node('audio');audio.controls=true;audio.preload='none';audio.src=materialURL(file.path);audio.setAttribute('aria-label',displayName(id));clip.append(audio);box.append(clip);}
+   const clip=node('div');clip.className='u207-reading-script';clip.dataset.clipId=id;clip.append(node('h5',displayName(id)+'・朗讀稿'),node('p',file.text),node('p',file.translation));
+   box.append(clip);}
  }else if(kind==='document'){
   const paper=node('div');paper.className='u207-paper';
   paper.append(node('p',source.format??'公告內容'));
@@ -93,7 +93,7 @@ export function personalView(instance,el,api={}){
  validatePersonalInstance(instance);el.replaceChildren();const fields=new Map(),summaries=new Map();
  const dataBadge=node('p',`第 ${instance.sample??1}／2 份資料`);dataBadge.className='u207-data-badge';el.append(dataBadge);
  for(const [index,card] of instance.cards.entries()){
-  const section=node('section');section.className='u207-card u207-personal-card topic-'+({document:'T1',speech:'T2',voice:'T3',restore:'T4',image:'T5',archive:'T6'}[card.field]??'T1');section.append(node('span',`任務 ${index+1 < 10?'0':''}${index+1}`),node('h3',card.title),node('p',card.request));
+  const section=node('section');section.className='u207-card u207-personal-card topic-'+({document:'T1',speech:'T2',voice:'T3',restore:'T4',image:'T5',archive:'T6'}[card.field]??'T1');section.append(node('span',`任務 ${index+1 < 10?'0':''}${index+1}`),node('h3',card.title),node('p',card.clips?'請你閱讀各片段的朗讀稿與中文對照，依來源文字選擇內容相符的固定朗讀及轉換方向；修改文字不會改變這些固定片段。':card.request));
   if(card.type==='image-comparison')renderSource(section,card.source,api.manifest);
   else renderSource(section,typeof card.source==='object'?card.source:{type:card.field==='speech'?'transcript':'text',text:card.source},api.manifest);
   if(card.draft)renderSource(section,typeof card.draft==='object'?{...card.draft,type:'document'}:{type:'recognition-draft',text:card.draft},api.manifest);
