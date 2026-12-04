@@ -54,10 +54,17 @@ assert.equal(unchangedMain, unchangedOriginal, 'main changes outside XP/sync req
 shell = shell.replace('<section class="gate" id="gate">', '<section class="gate" id="gate">\n  <a href="../../" class="linkbtn" style="align-self:flex-start">← YBS Lab</a>')
   .replace('home.hidden = active;', 'home.hidden = true;')
   .replace('登入不了？改填班級座號', '訪客登入');
+// 舊站作答草稿（重新整理可續作）；u2-07 由此外框再產生，一併套用。
+shell = shell.replace("from '../shared/activity-flow.mjs';\n", "from '../shared/activity-flow.mjs';\nimport {shellAttachDraft} from './dualsite-draft.mjs';\n")
+  .replace('shellCreateLogin(s), shellCreateSync(s));\n', 'shellCreateLogin(s), shellCreateSync(s));\n  shellAttachDraft(s);\n');
+assert.equal((shell.match(/shellAttachDraft/g) || []).length, 2, 'draft hook must be installed once');
+// 草稿模組以內容版本載入（import map），改版時不會沿用舊快取。
+const draftVersion = 'draft-' + sha(await readFile(join(root, 'assets/dualsite-draft.mjs'))).slice(0, 12);
+const draftImportMap = '<script type="importmap">' + JSON.stringify({imports:{'../../assets/dualsite-draft.mjs':'../../assets/dualsite-draft.mjs?v=' + draftVersion}}) + '</script>\n';
 const htmlPath = '115-g9/u2-06/index.html';
 let html = await readFile(join(output, 'old', htmlPath), 'utf8');
-html = html.replace('login.js?v=20261121pr8', 'login.js?v=20261130hidden1')
-  .replace('dualsite-u206-shell.mjs"', 'dualsite-u206-shell.mjs?v=20261202card1&u206=20261127sheet2"');
+html = html.replace('</head>', draftImportMap + '</head>').replace('login.js?v=20261121pr8', 'login.js?v=20261204draft2')
+  .replace('dualsite-u206-shell.mjs"', 'dualsite-u206-shell.mjs?v=20261204draft1&u206=20261127sheet2"');
 for (const [path, bytes] of [['assets/dualsite-u206-shell.mjs', shell], [htmlPath, html]]) {
   await writeFile(join(output, 'old', path), bytes);
   exported.generated['old/' + path] = sha(bytes);

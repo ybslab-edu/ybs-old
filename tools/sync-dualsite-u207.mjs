@@ -36,7 +36,7 @@ export async function syncU207({source,target=root,contract,check=false,activate
  for(const p of paths){if(!p.startsWith(base)||p.split('/').includes('..'))throw Error('u207_source_path');const b=await regular(source,p);sourceFiles[p]=sha(b);contents.set(p,b);}
  for(const f of media.files){const b=contents.get(base+f.path);if(b.length!==f.bytes||sha(b)!==f.sha256)throw Error('u207_media_digest:'+f.path);}
  const localInputs={};
- for(const p of ['tools/sync-dualsite-u207.mjs','assets/dualsite-u207-local.mjs','assets/dualsite-u207-local.css','assets/dualsite-u206-shell.mjs','assets/login.js','shared/activity-flow.mjs'])localInputs[p]=sha(await regular(root,p));
+ for(const p of ['tools/sync-dualsite-u207.mjs','assets/dualsite-u207-local.mjs','assets/dualsite-u207-local.css','assets/dualsite-u206-shell.mjs','assets/dualsite-draft.mjs','assets/login.js','shared/activity-flow.mjs'])localInputs[p]=sha(await regular(root,p));
  const fingerprint=sha(JSON.stringify({sourceFiles,localInputs,datasets,answers,legacyCommit:'75ac56e'})),uploadMarker=oldUploadMarker(answers),assetVersion='u207-'+fingerprint.slice(0,12);
  for(const p of ['assets/dualsite-u207-local.mjs','assets/dualsite-u207-local.css'])contents.set(p,await regular(root,p));
  contents.set(base+'local-data.mjs','// Generated OLD-site checker. Exclude from new-site exports.\nexport const DATASETS='+JSON.stringify(datasets)+';\nexport const ANSWERS='+JSON.stringify(answers)+';\nexport const UPLOAD_MARKER='+JSON.stringify(uploadMarker)+';\n');
@@ -44,7 +44,11 @@ export async function syncU207({source,target=root,contract,check=false,activate
  const original=execFileSync('git',['-C',root,'show',legacyCommit+':115-g9/u2-07/index.html'],{encoding:'utf8'});
  const extensionNote='<div class="quest-note"><p>全部為虛構示意資料；本組委託附件就在任務下方。每關答對兩組不同資料才完成，答錯可修正，不扣分。</p><p>第 3、4 關另排時間完成。課內 36～45 分為個人全概念檢核；後測由老師另節安排。舊版紀錄僅供歷史查閱，不代表做過新版題目。</p></div>';
  const extension=original.slice(original.indexOf('const qEsc='),original.indexOf('// 保留活動 ID')).replace(/const qCommon=[^\n]+;/,'const qCommon='+JSON.stringify(extensionNote)+';');
- contents.set(base+'legacy-extension.mjs',extension+'\nexport const EXTENSION_ROUNDS=ROUNDS.slice(2);\n');
+ // 第 3、4 關沿用舊版畫面：補上草稿介面（只讀寫學生欄位；選單只接受既有選項），重新整理可續作。
+ const oldReturn="return {get:()=>fields.map(f=>f.value),ready:()=>fields.every(f=>f.value!==''),fill:";
+ if(extension.split(oldReturn).length!==2)throw Error('u207_extension_draft_hook');
+ const draftExtension=extension.replace(oldReturn,"return {get:()=>fields.map(f=>f.value),draft:()=>fields.map(f=>f.value),restoreDraft:v=>{if(!Array.isArray(v)||v.length!==fields.length||v.some(x=>typeof x!=='string'||x.length>200))return false;v.forEach((x,k)=>{const f=fields[k];if(f.tagName==='SELECT'&&x!==''&&![...f.querySelectorAll('option')].some(o=>o.value===x))return;f.value=x;});return true;},ready:()=>fields.every(f=>f.value!==''),fill:");
+ contents.set(base+'legacy-extension.mjs',draftExtension+'\nexport const EXTENSION_ROUNDS=ROUNDS.slice(2);\n');
  let shell=await readFile(join(root,'assets/dualsite-u206-shell.mjs'),'utf8');
  shell=shell.replace("  if (typeof YBS !== 'undefined' && YBS.fullrev) return YBS.mountActivity(cfg);\n",'');
  shell=shell.replace("'../shared/activity-flow.mjs'","'./dualsite-u207-flow.mjs'");
@@ -88,10 +92,14 @@ export async function syncU207({source,target=root,contract,check=false,activate
  contents.set('assets/dualsite-u207-login.js',login);
  let html=await readFile(join(root,'115-g9/u2-06/index.html'),'utf8');
  html=html.replaceAll('志工回覆整理所｜第 14 週','志工成果展｜第 15 週').replaceAll('u2-06/activity.css','u2-07/activity.css');
- html=html.replace('assets/login.js?v=20261130hidden1','assets/dualsite-u207-login.js?v='+assetVersion);
+ html=html.replace(/assets\/login\.js\?v=[\w.-]+/,'assets/dualsite-u207-login.js?v='+assetVersion);
  html=html.replace(/<script src="\.\.\/\.\.\/assets\/fullrev-config\.js[^>]*><\/script>\n/,'');
  html=html.replace(/import \{SHELL\}[\s\S]*?window.APP=SHELL\(localConfig\(\)\);/,"import {mountOldIndividual} from '../../assets/dualsite-u207-local.mjs?v="+assetVersion+"';\nwindow.APP=await mountOldIndividual();");
  html=html.replace('</head>','<link rel="stylesheet" href="../../assets/dualsite-u207-local.css?v='+assetVersion+'">\n</head>');
+ // 內層模組（外框、流程、草稿）也跟著本次內容版本更新，避免入口換版而依賴仍用舊快取。
+ const importMap={imports:Object.fromEntries(['dualsite-u207-shell.mjs','dualsite-u207-flow.mjs','dualsite-draft.mjs'].map(f=>['../../assets/'+f,'../../assets/'+f+'?v='+assetVersion]))};
+ html=html.replace(/<script type="importmap">[\s\S]*?<\/script>\n/,'');
+ html=html.replace('</head>','<script type="importmap">'+JSON.stringify(importMap)+'</script>\n</head>');
  contents.set('115-g9/u2-07/shared.html',html);
  if(activate)contents.set('115-g9/u2-07/index.html',html);
  const files=Object.fromEntries([...contents].map(([p,b])=>[p,sha(b)]));

@@ -8,15 +8,19 @@ import {sessionFirebase} from './fixtures/login-session.mjs';
 const source = readFileSync(new URL('../assets/login.js', import.meta.url), 'utf8');
 const student = {uid:'session-one',email:'cgjh9990001@ybslab-edu.github.io',isAnonymous:false,providerData:[{providerId:'password'}]};
 const tick = () => new Promise(resolve => setImmediate(resolve));
-function setup({user = student,hold = false,storage = new Map(),cookie = true,cookiesBlocked = false} = {}) {
-  const shared = new Map([['mock:session-user', JSON.stringify(user)]]);
+function setup({user = student,hold = false,storage = new Map(),cookie = true,cookiesBlocked = false,
+  local = new Map(),loginSource = source,pathname = '/115-g9/u2-02/'} = {}) {
+  const shared = new Map([['mock:session-user', JSON.stringify(user)],...local]);
   let cookieValue = cookie ? 'ybslab_browser=1' : '';
-  const storageFor = map => ({getItem:k => map.get(k) ?? null,setItem:(k,v) => map.set(k,v),removeItem:k => map.delete(k)});
+  const storageFor = map => ({getItem:k => map.get(k) ?? null,setItem:(k,v) => map.set(k,v),removeItem:k => map.delete(k),
+    key:n => [...map.keys()][n] ?? null,get length(){return map.size;}});
+  const events = new EventTarget();
   const host = new Element('div');
   const context = vm.createContext({YBS_FULLREV_CONFIG:{enabled:false},
-    location:{pathname:'/115-g9/u2-02/'},
+    location:{pathname},
     localStorage:storageFor(shared),sessionStorage:storageFor(storage),
-    queueMicrotask,setInterval(){},setTimeout(){},addEventListener(){},__holdSessionAuth:hold,
+    queueMicrotask,setInterval(){},setTimeout(){},CustomEvent,
+    addEventListener:events.addEventListener.bind(events),dispatchEvent:events.dispatchEvent.bind(events),__holdSessionAuth:hold,
     document:{querySelector:() => null,createElement:() => ({}),head:{appendChild:s => queueMicrotask(() => s.onload())},
       getElementById(id) {
         const form = host.querySelector('#' + id);
@@ -28,8 +32,8 @@ function setup({user = student,hold = false,storage = new Map(),cookie = true,co
   context.window = context;
   Object.defineProperty(context.document,'cookie',{get:() => cookieValue,set:value => {if (!cookiesBlocked) cookieValue = value.split(';')[0];}});
   vm.runInContext(sessionFirebase, context);
-  vm.runInContext(source + '\nglobalThis.api = YBS;', context);
-  return {api:context.api,mock:context.__sessionMock,host,storage,shared,cookie:() => cookieValue};
+  vm.runInContext(loginSource + '\nglobalThis.api = YBS;', context);
+  return {api:context.api,mock:context.__sessionMock,host,storage,shared,events,cookie:() => cookieValue};
 }
 const plain = value => JSON.parse(JSON.stringify(value));
 test('同分頁換頁：等待初始 Auth，再由登入信箱恢復 roster profile 並通知入口', async () => {
@@ -156,3 +160,39 @@ test('共用登入模組的教師 Google SESSION 不受缺少學生 cookie 影�
   assert.equal(h.mock.signouts,0);
   assert.deepEqual(plain(h.mock.persistence),['session']);
 });
+
+const draftPrefix='ybs:draft:v1:';
+const accountDrafts=[draftPrefix+'115-g9:8:sheet-v2::uid-session-one',draftPrefix+'115-g9:9:u207-test:u207-test:uid-session-one'];
+const guestDraft=draftPrefix+'115-g9:9:u207-test:u207-test:seat-999-1';
+const draftStorage=()=>new Map([...accountDrafts,guestDraft,'unrelated:uid-session-one'].map(k=>[k,'synthetic-draft']));
+for(const path of ['assets/login.js','assets/dualsite-u207-login.js']) {
+  const loginSource=readFileSync(new URL('../'+path,import.meta.url),'utf8');
+  test(`${path}：瀏覽器工作階段自動失效保留帳號草稿，也不廣播明確登出`,async()=>{
+    const h=setup({cookie:false,local:draftStorage(),loginSource}),authEvents=[];
+    h.events.addEventListener('ybs-report-auth',e=>authEvents.push(plain(e.detail)));
+    await h.api.button(h.host,()=>assert.fail('過期帳號不可自動登入'));
+    assert.equal(h.api.profile(),null);assert.equal(h.mock.signouts,1);
+    for(const key of accountDrafts)assert.equal(h.shared.get(key),'synthetic-draft');
+    assert.ok(authEvents.some(e=>e.uid===null&&e.reason!=='logout'),'自動失效仍通知身分撤銷');
+    assert.equal(h.shared.has('ybslab:account-logout'),false,'不可讓其他分頁誤清草稿');
+  });
+  for(const entry of ['logout','endBrowserSession'])test(`${path}：活動頁已關，在其他頁 ${entry} 也立即清除帳號草稿`,async()=>{
+    const h=setup({local:draftStorage(),loginSource,pathname:'/115-g9/me/'});
+    const leaving=h.api[entry]();
+    for(const key of accountDrafts)assert.equal(h.shared.has(key),false,'不能依賴活動頁監聽器');
+    assert.equal(h.shared.get(guestDraft),'synthetic-draft');
+    assert.equal(h.shared.get('unrelated:uid-session-one'),'synthetic-draft');
+    await leaving;
+  });
+  test(`${path}：接收其他頁明確登出時，共用模組直接清草稿`,async()=>{
+    const h=setup({local:draftStorage(),loginSource,pathname:'/115-g9/me/'});
+    const event=new Event('storage');event.key='ybslab:account-logout';h.events.dispatchEvent(event);
+    for(const key of accountDrafts)assert.equal(h.shared.has(key),false);
+    assert.equal(h.shared.get(guestDraft),'synthetic-draft');await tick();
+  });
+  test(`${path}：Auth 自動撤銷保留草稿但停止沿用帳號`,async()=>{
+    const h=setup({local:draftStorage(),loginSource});await h.api.button(h.host,()=>{});
+    await h.mock.auth.signOut();assert.equal(h.api.profile(),null);
+    for(const key of accountDrafts)assert.equal(h.shared.get(key),'synthetic-draft');
+  });
+}

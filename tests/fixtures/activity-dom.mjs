@@ -55,6 +55,7 @@ export class Element {
   get outerHTML() { return '<'+this.tagName.toLowerCase()+(this.id?' id="'+this.id+'"':'')+(this.className?' class="'+this.className+'"':'')+'>'+this.childNodes.map(n=>n.outerHTML??n.textContent).join('')+'</'+this.tagName.toLowerCase()+'>'; }
   addEventListener(type,fn) { (this.listeners??={})[type]??=[];this.listeners[type].push(fn); }
   matches(selector){
+    if(selector.includes(','))return selector.split(',').some(part=>this.matches(part.trim()));
     if(selector.includes('>')){const parts=selector.split('>');return this.matches(parts.pop().trim())&&!!this.parentElement?.matches(parts.join('>').trim())}
     if(selector.includes(' ')){const parts=selector.split(' ');return this.matches(parts.pop())&&!!this.parentElement?.closest(parts.join(' '))}
     const attrs=[...selector.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)];
