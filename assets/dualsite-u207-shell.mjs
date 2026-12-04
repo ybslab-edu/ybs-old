@@ -1,5 +1,6 @@
 import {teachingHTML,learningHeaderHTML} from '../shared/activity-shell.mjs';
 import {shellCreateHints,shellCreateRoundFlow,shellCreateJudging} from './dualsite-u207-flow.mjs';
+import {shellAttachDraft} from './dualsite-draft.mjs';
 // 活動頁共用外框（第 2 單元起）。各週頁面只要寫關卡，填班級座號、分頁、教師模式、上傳都在這裡。
 // 用法：SHELL({week, termWeek, title, course, unit, rounds:[…]})
 // 每一關：{ name, lv:1|2, now, goal, tip（字串或 inst=>字串）, steps(inst)（選填拆步驟）, learn（過關說明）,
@@ -57,6 +58,7 @@ const SHELL = (cfg) => {
   s.xp = null;
   shellBindIdentityForm(s);
   Object.assign(s, shellCreateIdentity(s), shellCreateTeacher(s), shellCreateLogin(s), shellCreateSync(s));
+  shellAttachDraft(s);
   s.renderRounds();
   if (TEACHER.remembered()) s.enterTeacher(); else if (loginEnabled()) s.showLogin(); else { $('g-login').hidden = true; $('g-form').hidden = false; $('in-cls').focus(); }
   // 測試用：讓自動檢查可以拿到目前這一組資料與答案

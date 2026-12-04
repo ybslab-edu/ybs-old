@@ -36,7 +36,7 @@ export async function syncU207({source,target=root,contract,check=false,activate
  for(const p of paths){if(!p.startsWith(base)||p.split('/').includes('..'))throw Error('u207_source_path');const b=await regular(source,p);sourceFiles[p]=sha(b);contents.set(p,b);}
  for(const f of media.files){const b=contents.get(base+f.path);if(b.length!==f.bytes||sha(b)!==f.sha256)throw Error('u207_media_digest:'+f.path);}
  const localInputs={};
- for(const p of ['tools/sync-dualsite-u207.mjs','assets/dualsite-u207-local.mjs','assets/dualsite-u207-local.css','assets/dualsite-u206-shell.mjs','assets/login.js','shared/activity-flow.mjs'])localInputs[p]=sha(await regular(root,p));
+ for(const p of ['tools/sync-dualsite-u207.mjs','assets/dualsite-u207-local.mjs','assets/dualsite-u207-local.css','assets/dualsite-u206-shell.mjs','assets/dualsite-draft.mjs','assets/login.js','shared/activity-flow.mjs'])localInputs[p]=sha(await regular(root,p));
  const fingerprint=sha(JSON.stringify({sourceFiles,localInputs,datasets,answers,legacyCommit:'75ac56e'})),uploadMarker=oldUploadMarker(answers),assetVersion='u207-'+fingerprint.slice(0,12);
  for(const p of ['assets/dualsite-u207-local.mjs','assets/dualsite-u207-local.css'])contents.set(p,await regular(root,p));
  contents.set(base+'local-data.mjs','// Generated OLD-site checker. Exclude from new-site exports.\nexport const DATASETS='+JSON.stringify(datasets)+';\nexport const ANSWERS='+JSON.stringify(answers)+';\nexport const UPLOAD_MARKER='+JSON.stringify(uploadMarker)+';\n');
