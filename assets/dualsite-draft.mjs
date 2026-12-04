@@ -20,7 +20,15 @@ export const draftHash = text => {
 export const draftRandom = seed => { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
 const storage = () => { try { return globalThis.localStorage || null; } catch { return null; } };
 const isSeed = n => Number.isInteger(n) && n > 0 && n <= 2147483647;
-const isRef = m => !!m && isSeed(m.seed) && typeof m.qh === 'string' && m.qh.length <= 16;
+const isRef = m => !!m && isSeed(m.seed) && typeof m.qh === 'string' && m.qh.length <= 24;
+// 完整題目指紋：去重用 questionKey 之外，再雜湊整份題目（略過答案欄位，避免由雜湊反推正解）。
+const HIDDEN = new Set(['answer', 'answers', 'expected', 'solution', 'correct']);
+const visible = value => Array.isArray(value) ? value.map(visible) : value && typeof value === 'object'
+  ? Object.fromEntries(Object.entries(value).filter(([k]) => !HIDDEN.has(k)).map(([k, v]) => [k, visible(v)])) : value;
+const fingerprint = (key, inst) => draftHash(key) + '.' + draftHash(draftContentKey(visible(inst)));
+// 同一活動（課程＋活動序號）的鍵前綴與身分；版本、上傳標記可能含其他字元，身分固定在最後一段。
+const activityOf = key => key.slice(PREFIX.length).split(':').slice(0, 2).join(':');
+const ownerOf = key => key.slice(key.lastIndexOf(':') + 1);
 
 export function shellAttachDraft(s) {
   const { cfg, R, $ } = s;
@@ -40,7 +48,7 @@ export function shellAttachDraft(s) {
       for (let k = 0; k < 20; k++) {
         const seed = Math.floor(rnd() * 2147483647) + 1;
         inst = originals[ri](draftRandom(seed));
-        const key = qkey(r, inst); m = { seed, qh: draftHash(key) };
+        const key = qkey(r, inst); m = { seed, qh: fingerprint(key, inst) };
         keyMeta.set(key, m);
         if (!plan?.avoid?.has(key)) break;
       }
@@ -53,7 +61,7 @@ export function shellAttachDraft(s) {
     if (!isRef(m)) return null;
     for (let k = 0; k < 4; k++) {
       const inst = originals[ri](draftRandom(m.seed)), key = qkey(R[ri], inst);
-      if (draftHash(key) === m.qh) { meta.set(inst, m); keyMeta.set(key, m); return { inst, key }; }
+      if (fingerprint(key, inst) === m.qh) { meta.set(inst, m); keyMeta.set(key, m); return { inst, key }; }
     }
     return null;
   }
@@ -134,10 +142,10 @@ export function shellAttachDraft(s) {
     if (plan) apply(plan);
     s.changed();
   };
-  // 開始作答：先清掉其他身分與其他版本的草稿，再回到最後作答的關卡。
+  // 開始作答：清掉其他身分的草稿與本活動的舊版本；本人其他活動的草稿保留。再回到最後作答的關卡。
   s.setLevel = l => {
-    const o = owner(), mine = o && keyOf(o);
-    if (o) for (const k of keys()) if (k !== mine) remove(k);
+    const o = owner(), mine = o && keyOf(o), here = activityOf(keyOf('x'));
+    if (o) for (const k of keys()) if (ownerOf(k) !== o || (activityOf(k) === here && k !== mine)) remove(k);
     const rec = o && read(o), cur = rec?.cur;
     if (Number.isInteger(cur) && cur >= 0 && cur < R.length && rec.rounds[cur]) return s.load(cur);
     const i = R.findIndex(r => r.lv === l);
@@ -150,7 +158,13 @@ export function shellAttachDraft(s) {
   const swap = $('b-swap'), onSwap = swap.onclick;
   swap.onclick = event => {
     const o = owner(), result = onSwap?.call(swap, event);
-    if (o && !s.ident) for (const k of keys()) if (k.endsWith(':' + o)) remove(k);
+    if (o && !s.ident) for (const k of keys()) if (ownerOf(k) === o) remove(k);
     return result;
   };
+  // 共用身分清除流程：登入模組撤銷帳號（跨頁登出、帳號變更或撤銷）時發出 ybs-report-auth（uid 為 null），
+  // 跨頁登出另以 storage 事件通知；兩者都清除本機所有帳號草稿，班座訪客草稿不受影響。
+  const clearAccounts = () => { for (const k of keys()) if (ownerOf(k).startsWith('uid-')) remove(k); };
+  const win = typeof window !== 'undefined' ? window : null;
+  win?.addEventListener?.('ybs-report-auth', event => { if (!event?.detail?.uid) clearAccounts(); });
+  win?.addEventListener?.('storage', event => { if (event?.key === 'ybslab:account-logout') clearAccounts(); });
 }

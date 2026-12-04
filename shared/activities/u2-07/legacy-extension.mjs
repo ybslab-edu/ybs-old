@@ -8,7 +8,7 @@ function qView(inst,el,api,content,questions,expected,attachment){
     '<div class="quest-answers">'+questions.map((q,k)=>'<label>'+qEsc(q.label)+(q.options?'<select data-answer="'+k+'" aria-label="'+qEsc(q.label)+'"><option value="">請選擇</option>'+q.options.map(x=>'<option value="'+qEsc(x)+'">'+qEsc(x)+'</option>').join('')+'</select>':'<input data-answer="'+k+'" type="'+(q.text?'text':'number')+'" '+(q.text?'':'min="0" step="1" inputmode="numeric"')+' aria-label="'+qEsc(q.label)+'">')+'</label>').join('')+'</div></div>';
   const fields=questions.map((_,k)=>el.querySelector('[data-answer="'+k+'"]'));
   fields.forEach(f=>{f.oninput=()=>api.changed();f.onchange=()=>api.changed()});
-  return {get:()=>fields.map(f=>f.value),ready:()=>fields.every(f=>f.value!==''),fill:()=>{expected.forEach((x,k)=>fields[k].value=String(x))}};
+  return {get:()=>fields.map(f=>f.value),draft:()=>fields.map(f=>f.value),restoreDraft:v=>{if(!Array.isArray(v)||v.length!==fields.length||v.some(x=>typeof x!=='string'||x.length>200))return false;v.forEach((x,k)=>{const f=fields[k];if(f.tagName==='SELECT'&&x!==''&&![...f.querySelectorAll('option')].some(o=>o.value===x))return;f.value=x;});return true;},ready:()=>fields.every(f=>f.value!==''),fill:()=>{expected.forEach((x,k)=>fields[k].value=String(x))}};
 }
 function qCheck(answer,expected,hints){
   if(!Array.isArray(answer))return '請先填入成果答案，再送出。';

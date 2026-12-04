@@ -13,7 +13,7 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const PREFIX='ybs:draft:v1:';
 
 // 一次「開頁」：同一個 stored 代表同一台電腦的 localStorage。
-function open(activity,{stored=new Map(),login=false,failStorage=false}={}){
+function open(activity,{stored=new Map(),login=false,failStorage=false,patch=x=>x}={}){
   const body=new Element('body');let profile=null,onButton=null,whoami=null;
   const storage={getItem:k=>stored.has(k)?stored.get(k):null,
     setItem:(k,v)=>{if(failStorage)throw Error('QuotaExceededError');stored.set(k,String(v));},
@@ -21,12 +21,12 @@ function open(activity,{stored=new Map(),login=false,failStorage=false}={}){
   const YBS={enabled:()=>login,profile:()=>profile,button:(el,cb)=>{onButton=cb;},whoami:async()=>whoami,
     flush(){},status(){},submit(){},guest(){},leaveGuest(){},logout(){profile=null;},retry(){}};
   const context=vm.createContext({...u207Globals,TextEncoder,document:{body,addEventListener(){},createElement:t=>new Element(t),getElementById:id=>body.querySelector('#'+id)},
-    window:{},localStorage:storage,sessionStorage:{setItem(){},getItem:()=>null,removeItem(){}},
+    window:new EventTarget(),CustomEvent,localStorage:storage,sessionStorage:{setItem(){},getItem:()=>null,removeItem(){}},
     TEACHER:{remembered:()=>false,remember(){}},YBS,setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:()=>0,matchMedia:()=>({matches:true})});
   const run=s=>vm.runInContext(s,context,{timeout:5000});
-  run(activity==='u2-06'?read('assets/xp.js')+'\n'+u206Source({shell:true}):u207Source({shell:true}));
+  run(patch(activity==='u2-06'?read('assets/xp.js')+'\n'+u206Source({shell:true}):u207Source({shell:true})));
   const get=id=>body.querySelector('#'+id);
-  return {run,get,body,stored,
+  return {run,get,body,stored,context,
     guest(cls,seat){get('in-cls').value=String(cls);get('in-seat').value=String(seat);get('g-next').click();get('g-go').click();},
     async account(uid,cls,seat){profile={uid,email:uid+'@example.test'};whoami={ok:true,student:{cls,seat}};await onButton(profile);get('g-isme').click();},
     logout(){get('b-swap').click();},
@@ -125,4 +125,59 @@ test('u2-07：重新整理後回到同一份資料與已選結果；累積答對
   assert.match(h.get('streak').textContent,/1\/2/);assert.notEqual(h.run('APP.inst.id'),id);
   h.run('APP.handle.fill()');await h.send();assert.match(h.get('verdict').textContent,/過關/);
   assert.equal(drafts(stored).length,0);
+});
+
+test('同一學生開另一活動不會刪掉原活動草稿；只清同活動舊版本與其他身分',()=>{
+  const stored=new Map();let h=open('u2-06',{stored});h.guest(901,12);h.run('APP.load(0)');
+  choose(h,'flow',h.run('APP.inst.flowOptions[1]'));const k206=drafts(stored)[0];
+  stored.set(k206.replace(':sheet-v2:',':sheet-v1:'),stored.get(k206));
+  stored.set(k206.replace('seat-901-12','seat-901-13'),stored.get(k206));
+  h=open('u2-07',{stored});h.guest(901,12);
+  assert.ok(stored.has(k206),'本人 u2-06 草稿保留');
+  assert.ok(!drafts(stored).some(k=>k.includes('seat-901-13')),'其他身分清除');
+  assert.ok(drafts(stored).some(k=>k.includes(':sheet-v1:')),'其他活動的版本不受影響');
+  h=open('u2-06',{stored});h.guest(901,12);
+  assert.ok(!drafts(stored).some(k=>k.includes(':sheet-v1:')),'同活動舊版本清除');
+  assert.notEqual(h.get('flow').value,'','u2-06 草稿仍可續作');
+});
+
+for(const round of [2,3])test(`u2-07：第 ${round+1} 關重新整理後回到同一題與已填答案`,()=>{
+  const stored=new Map();let h=open('u2-07',{stored});h.guest(902,6);h.run(`APP.load(${round})`);
+  const inst=h.inst(),fields=h.body.querySelectorAll('#stage [data-answer]');
+  const values=fields.map(f=>f.tagName==='SELECT'?f.querySelectorAll('option')[1].value:'17');
+  fields.forEach((f,k)=>{f.value=values[k];(f.onchange||f.oninput)();});
+  h=open('u2-07',{stored});h.guest(902,6);
+  assert.equal(h.ri(),round);assert.equal(h.inst(),inst);
+  assert.deepEqual(h.body.querySelectorAll('#stage [data-answer]').map(f=>f.value),values);
+});
+
+test('u2-07：同一份資料內容改變（id 不變）時丟棄舊草稿',()=>{
+  const stored=new Map();let h=open('u2-07',{stored});h.guest(902,7);
+  const select=h.body.querySelectorAll('select')[0];select.value=h.run('APP.inst.cards[0].options[1].value');select.onchange();
+  const title=h.run('APP.inst.cards[0].title');
+  h=open('u2-07',{stored,patch:src=>src.replaceAll(JSON.stringify(title),JSON.stringify(title+'（更新）'))});h.guest(902,7);
+  assert.equal(h.run('APP.inst.cards[0].title').endsWith('（更新）'),true);
+  assert.equal(h.body.querySelectorAll('select')[0].value,'','內容改變不還原');
+});
+
+test('跨頁登出或帳號撤銷（共用身分清除事件）也清除帳號草稿',async()=>{
+  for(const fire of [w=>w.dispatchEvent(new CustomEvent('ybs-report-auth',{detail:{uid:null}})),
+    w=>{const e=new Event('storage');e.key='ybslab:account-logout';w.dispatchEvent(e);}]){
+    const stored=new Map(),h=open('u2-06',{stored,login:true});await h.account('uidC',901,14);
+    h.run('APP.load(0)');choose(h,'flow',h.run('APP.inst.flowOptions[0]'));
+    stored.set(PREFIX+'115-g9:9:x::seat-901-14','{}');
+    assert.equal(drafts(stored).filter(k=>k.endsWith(':uid-uidC')).length,1);
+    fire(h.context.window);
+    assert.equal(drafts(stored).filter(k=>k.includes(':uid-')).length,0,'帳號草稿清除');
+  }
+});
+
+test('草稿模組與外框由產生器統一加內容版本（import map）',()=>{
+  for(const page of ['115-g9/u2-06/index.html','115-g9/u2-07/index.html']){
+    const html=read(page),m=html.match(/<script type="importmap">([\s\S]*?)<\/script>/);
+    assert.ok(m,page+' 需有 import map');const map=JSON.parse(m[1]).imports;
+    assert.match(map['../../assets/dualsite-draft.mjs']||'',/dualsite-draft\.mjs\?v=[\w-]{8,}$/,page);
+    if(page.includes('u2-07'))for(const f of ['dualsite-u207-shell.mjs','dualsite-u207-flow.mjs'])assert.match(map['../../assets/'+f]||'',/\?v=u207-[0-9a-f]{12}$/,f);
+    assert.ok(html.indexOf('importmap')<html.indexOf('type="module"'),'import map 需在模組之前');
+  }
 });
