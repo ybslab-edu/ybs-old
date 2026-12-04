@@ -3,11 +3,15 @@ import {previewBase} from './fixtures/preview-site.mjs';
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {readFile,readdir,mkdir} from 'node:fs/promises';
+import {readFile,mkdir} from 'node:fs/promises';
+import vm from 'node:vm';
 import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
+// 活動登記是唯一清單；不以 shell 檔名篩選，避免模組入口遷移後漏測。
+const activities=vm.runInNewContext(await readFile(resolve(root,'assets/activities.js'),'utf8')+'\nACTIVITIES',{}, {timeout:1000})
+  .filter(activity=>activity.course==='115-g9');
 const trimShots=process.env.PORT_SHOTS_DIR?process.env.PORT_SHOTS_DIR+'/activity-header':'/tmp/ybs-trim-shots';
 let server,browser,base;
 before(async()=>{
@@ -29,21 +33,26 @@ for(const width of [1280,390])test(`30 活動共用標題與關卡切換，${wid
     await context.addInitScript(()=>sessionStorage.setItem('ybslab:teacher','1'));
     await context.route('**/*',route=>{
       const url=route.request().url();
-      if(url.startsWith(base+'/assets/login.js'))return route.fulfill({contentType:'text/javascript',body:'// 離線排版測試不載入登入 SDK'});
+      if([base+'/assets/login.js',base+'/assets/dualsite-u207-login.js'].some(src=>url.startsWith(src)))return route.fulfill({contentType:'text/javascript',body:'// 離線排版測試不載入登入 SDK'});
       return url.startsWith(base)?route.continue():route.abort();
     });
+    assert.equal(activities.length,30);
+    assert.equal(new Set(activities.map(activity=>activity.href)).size,30);
     let count=0;
-    for(const dir of await readdir(resolve(root,'115-g9'))){
-      if(!/^u\d+-\d+$/.test(dir))continue;
-      const html=await readFile(resolve(root,'115-g9',dir,'index.html'),'utf8');
-      if(!/assets\/(?:shell\.js|dualsite-u206-shell\.mjs)/.test(html))continue;
+    for(const activity of activities){
+      assert.match(activity.href,/^115-g9\/u\d+-\d+\/$/);
+      const dir=activity.href.split('/')[1];
+      await readFile(resolve(root,activity.href,'index.html'),'utf8');
       count++;
-      await page.goto(base+'/115-g9/'+dir+'/');
+      const response=await page.goto(base+'/'+activity.href);
+      assert.equal(response.status(),200,dir+' 登記入口可開啟');
       await page.locator('#main').waitFor({state:'visible'});
-      assert.doesNotMatch(await page.locator('#main h1').textContent(),/^第 \d+ 週｜/);
+      await page.waitForFunction(()=>!!window.APP);
+      assert.equal(await page.locator('header.top h1').textContent(),activity.title);
+      assert.doesNotMatch(await page.locator('header.top h1').textContent(),/^第 \d+ 週｜/);
       assert.match(await page.locator('.activity-week').textContent(),/^第 \d+ 週$/);
       assert.equal(await page.locator('nav.unit, [role=tablist]').count(),0);
-      const rounds=dir==='u2-03'?5:4;
+      const rounds=activity.rounds.length;
       assert.equal(await page.locator('#rounds button').count(),rounds);
       const header=await page.locator('header.top').evaluate(el=>({left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,scroll:el.scrollWidth,width:el.clientWidth}));
       assert.ok(header.left>=0&&header.right<=width&&header.scroll<=header.width+1,dir+' 標題列不溢出');
