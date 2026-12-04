@@ -25,7 +25,15 @@ async function harness(t){
   await context.addInitScript(()=>{
    window.__mockOnline=true;
    Object.defineProperty(navigator,'onLine',{get:()=>window.__mockOnline});
+   window.__audioNodesSeen=0;
+   new MutationObserver(records=>{
+    for(const record of records)for(const node of record.addedNodes){
+     if(node.nodeType===1)window.__audioNodesSeen+=(node.matches('audio')?1:0)+node.querySelectorAll('audio').length;
+    }
+   }).observe(document,{childList:true,subtree:true});
   });
+  const wavRequests=[];context.on('request',request=>{if(/\.wav(?:[?#]|$)/i.test(request.url()))wavRequests.push(request.url());});
+  t.after(()=>assert.deepEqual(wavRequests,[],'no WAV requests throughout the flow'));
   await context.route('**/*',async route=>{
    const url=new URL(route.request().url());
    if(url.origin==='https://www.gstatic.com'&&url.pathname.startsWith('/firebasejs/'))return route.fulfill({contentType:'text/javascript',body:url.pathname.endsWith('firebase-app-compat.js')?await readFile(join(root,'tools/dev/firebase-mock.js'),'utf8'):'// offline mock SDK'});
@@ -41,6 +49,8 @@ async function login(page){
 }
 async function correct(page){await page.evaluate(()=>{APP.handle.fill();document.querySelector('#b-send').onclick();});}
 async function shot(page,name,width){
+ assert.equal(await page.locator('audio').count(),0,'no audio player');
+ assert.equal(await page.evaluate(()=>window.__audioNodesSeen),0,'no audio player at any earlier step');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no horizontal overflow');
  const dir=process.env.U207_SHOTS;if(dir){await mkdir(dir,{recursive:true});await page.screenshot({path:join(dir,`${name}-${width}.png`),fullPage:true});}
 }
@@ -58,6 +68,10 @@ test('four local rounds: wrong, distinct confirmations, upload marker, refresh a
    if(round)await page.evaluate(r=>APP.load(r),round);
    assert.doesNotMatch(await page.locator('#stage').innerText(),/第 33 分|第33分|開始獨立後測/);
    const beforeWrites=await page.evaluate(()=>__writes.length);
+   if(round===0){
+    assert.equal(await page.locator('#stage .u207-reading-script').count(),2);
+    assert.match(await page.locator('#stage').innerText(),/朗讀稿與中文對照/);
+   }
    const first=await page.evaluate(()=>JSON.stringify(APP.inst));await correct(page);await page.locator('#b-next-group').waitFor();assert.equal(await page.evaluate(()=>__writes.length),beforeWrites);
    await page.evaluate(()=>document.querySelector('#b-send').onclick());assert.equal(await page.evaluate(()=>__writes.length),beforeWrites,'resubmission cannot earn second confirmation');
    await page.locator('#b-next-group').click();assert.notEqual(await page.evaluate(()=>JSON.stringify(APP.inst)),first);await correct(page);

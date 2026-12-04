@@ -15,7 +15,7 @@ test('PR6 第 5 批保留活動 ID；u2-07 新入口核心兩關與延伸兩關�
     assert.match(html,/import \{mountOldIndividual\} from '\.\.\/\.\.\/assets\/dualsite-u207-local\.mjs\?v=[^']+';/);
     assert.match(html,/window\.APP=await mountOldIndividual\(\)/);
     assert.equal(cfg.week,a.activity);assert.deepEqual(a.managed,[0,1,2,3]);
-    assert.deepEqual(cfg.rounds.map(r=>r.name),['把公告變成可修改、可聆聽的內容','把成果交出去，內容留得住嗎？',...a.rounds.slice(2)]);
+    assert.deepEqual(cfg.rounds.map(r=>r.name),['核對公告、逐字稿與朗讀稿','把成果交出去，內容留得住嗎？',...a.rounds.slice(2)]);
     const extension=await readFile(new URL('../shared/activities/u2-07/legacy-extension.mjs',import.meta.url),'utf8');
     assert.ok(extension.includes('本組委託附件'));assert.doesNotMatch(extension,/備用素材|未實際操作/);
     continue;

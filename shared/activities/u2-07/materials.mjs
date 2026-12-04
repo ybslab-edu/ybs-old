@@ -9,7 +9,7 @@ export const LEARNING_NOTES = Object.freeze({
  simulation:'文件轉換、語音辨識與 ZIP 是流程模擬。請比較來源與處理結果；不用登入外部工具或開啟麥克風。',
  conversion:'轉換改變資料的表現形式，方便編輯、儲存、傳輸或使用；轉完仍需核對內容。PDF 並非全部不能編輯，這裡模擬轉成可編輯稿的流程。',
  speech:'口述成文可用影片 Google 文件的「工具→語音輸入」，辨識草稿仍須核對。文字成為聲音是相反方向；影片另示範酷英語音合成工具。',
- audio:'播放的是預先產生的固定英文朗讀，附英文原文及中文對照。改動文字不會重新合成音檔；不播放也能用原文判斷來源與輸出方向。',
+ audio:'請你閱讀固定片段的朗讀稿與中文對照，核對內容，再判斷來源與輸出方向。',
  lossless:'無損以內容能否逐字完整還原為判準，與檔案縮小多少分開核對。解開後內容完整，不表示壓縮檔與原檔大小必須相同。',
  dictionary:'本模型每個字元或符號算 1 單位，無空白、無換行；字典的代號、等號及詞語都計入。這不是實際中文字元的位元組數，也不是 ZIP 的實際演算法。',
  image:'PNG 支援無損點陣圖與透明背景；JPEG 會捨棄部分細節，可能適合遠觀海報。PNG 不是唯一無損格式，JPEG 也不是永遠不適合。',
@@ -38,11 +38,11 @@ export const GROUP_MATERIALS = Object.freeze({
   resultFields:['轉換流程','校正前後','依據位置'],eQuestion:'辨識草稿把一個方向聽錯了，除了看字順不順，還能怎樣核對？'},
  T3:{topicId:'T3',title:'文字轉語音',product:'一張交通指引朗讀對照卡',
   video:{node:'2-19',sections:['實作 3','回顧']},
-  task:'要讓訪客聽到東側入口的指引。比較兩個固定朗讀片段，選擇與原文相符的片段，說明來源與輸出形式。',
+  task:'請你核對東側入口指引的兩份朗讀稿，選擇與原文相符的片段，說明文字轉語音的來源與輸出形式。',
   sources:[{id:'G-T3-text',type:'text',text:'Please use the east gate.',translation:'請走東側入口。'},
    {id:'G-T3-audio',type:'fixed-audio',clips:['g-east','g-west'],manifest:'materials/manifest.json'},
-   {id:'G-T3-tool',type:'tool',text:'影片示範酷英語音合成工具。這裡播放事先製作的英文朗讀；修改文字後，音檔不會跟著改變。'}],
-  actions:['讀原文與中文對照','播放固定片段或讀替代原文','比較內容','指出文字到聲音的方向'],
+   {id:'G-T3-tool',type:'tool',text:'影片示範酷英語音合成工具。這裡請你閱讀事先製作的英文朗讀稿，並用中文對照核對內容。'}],
+  actions:['讀原文與中文對照','請你看各片段的朗讀稿','比較內容','指出文字到聲音的方向'],
   resultFields:['固定片段','來源與輸出','適合用途'],eQuestion:'這張文字卡變成聲音後，為什麼還要對照原文？我可以核對哪個細節？'},
  T4:{topicId:'T4',title:'無損還原',product:'一張高重複職務的還原與計量卡',
   video:{node:'2-20',sections:['方式一','非破壞性']},
@@ -84,7 +84,7 @@ export const GROUP_MATERIALS = Object.freeze({
 });
 export const TOPIC_IDS = Object.freeze(Object.keys(GROUP_MATERIALS));
 const sourceLabel = s => s.format ?? ({transcript:'口述逐字稿','recognition-draft':'辨識草稿',tool:'影片操作',
- 'fixed-audio':'固定朗讀',text:'原始文字',dictionary:'字典與代號串'})[s.type] ??
+ 'fixed-audio':'朗讀稿',text:'原始文字',dictionary:'字典與代號串'})[s.type] ??
  (s.type==='file-list'?(s.archive?'解包清單':'應交清單'):s.set?.includes('poster')?'海報同區比較':'透明圖示同區比較');
 export const SOURCE_LOCATIONS = Object.freeze(Object.values(GROUP_MATERIALS).flatMap(t=>t.sources.map(s=>({id:s.id,topicId:t.topicId,label:t.title+'／'+sourceLabel(s)}))));
 // Teacher assigns membership elsewhere. This function specifies topics and feedback responsibility only.

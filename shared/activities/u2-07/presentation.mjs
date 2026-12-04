@@ -2,8 +2,8 @@ import {view} from './view.mjs';
 // W1 teaching metadata. W2 imports materials.mjs explicitly and supplies the real renderer.
 // Do not replace the running scaffold until W2/W3/W7 integrate its projection and export allowlist.
 export const CORE_ROUNDS=[
- {name:'把公告變成可修改、可聆聽的內容',lv:1,
-  now:'對照公告、口述逐字稿與固定朗讀片段。',goal:'核對文件修改、語音輸入校正與文字轉語音方向。',
+ {name:'核對公告、逐字稿與朗讀稿',lv:1,
+  now:'請你對照公告、口述逐字稿與各片段的朗讀稿。',goal:'核對文件修改、語音輸入校正與文字轉語音方向。',
   instruction:()=>'<p>現在換你獨立判斷。每關有兩份不同資料；每份三張卡都要核對，再用自己的答案送出。答錯可查來源後修正，不扣分。</p>',
   tip:'先找指定修改欄、口述差異與朗讀原文；轉換後逐欄核對。',
   hints:['找出指定修改欄、口述差異與朗讀原文。','文件可編輯還不夠，其他欄也要相同；口述成文與文字成聲音的方向相反。','看另一份資料的示範，再回原題自己做。'],
