@@ -47,7 +47,7 @@ for(const width of [1280,390])test(`30 活動共用標題與關卡切換，${wid
       const response=await page.goto(base+'/'+activity.href);
       assert.equal(response.status(),200,dir+' 登記入口可開啟');
       await page.locator('#main').waitFor({state:'visible'});
-      await page.waitForFunction(()=>!!window.APP);
+      await page.waitForFunction(()=>typeof APP!=='undefined');
       assert.equal(await page.locator('header.top h1').textContent(),activity.title);
       assert.doesNotMatch(await page.locator('header.top h1').textContent(),/^第 \d+ 週｜/);
       assert.match(await page.locator('.activity-week').textContent(),/^第 \d+ 週$/);

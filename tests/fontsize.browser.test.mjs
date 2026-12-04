@@ -66,7 +66,7 @@ for(const width of [360,560,1280])test(`全站字級與全部關卡版面 ${widt
  try{
   for(const dir of activities){
    await page.goto(`${origin}/115-g9/${dir}/`);
-   await page.waitForFunction(()=>!!window.APP);
+   await page.waitForFunction(()=>typeof APP!=='undefined');
    // u2-06／07 的新版登入入口隱藏活動橫幅；進入活動後仍須完整驗收關卡列。
    await audit(page,dir+' 入口',false,!['u2-06','u2-07'].includes(dir));
    await page.locator('#in-cls').fill('999');await page.locator('#in-seat').fill('1');
