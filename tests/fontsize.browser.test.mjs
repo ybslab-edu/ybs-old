@@ -2,14 +2,15 @@ import {previewOrigin, previewPath, readPreview} from './fixtures/preview-site.m
 // 真實 HTML/CSS 全關卡驗收；所有請求由記憶體路由回覆，僅使用合成班座。
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync,mkdirSync} from 'node:fs';
+import {readFileSync,mkdirSync} from 'node:fs';
+import vm from 'node:vm';
 import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=fileURLToPath(new URL('../',import.meta.url)),origin=previewOrigin;
 const shots=process.env.FONTSIZE_SHOTS_DIR||'/tmp/ybs-fontsize-shots';
-const activities=readdirSync(resolve(root,'115-g9')).filter(dir=>/^u\d+-\d+$/.test(dir))
- .filter(dir=>/assets\/(?:shell\.js|dualsite-u206-shell\.mjs)/.test(readFileSync(resolve(root,'115-g9',dir,'index.html'),'utf8')));
+const activities=vm.runInNewContext(readFileSync(resolve(root,'assets/activities.js'),'utf8')+'\nACTIVITIES',{}, {timeout:1000})
+ .filter(activity=>activity.course==='115-g9').map(activity=>activity.href.split('/')[1]);
 const examples=['u2-04','u2-05','u2-06','u2-07'];
 let browser;
 before(async()=>{mkdirSync(shots,{recursive:true});browser=await chromium.launch({headless:true})});
@@ -19,7 +20,7 @@ async function session(width){
  await context.route('**/*',async route=>{
   const url=new URL(route.request().url());
   if(url.origin!==new URL(origin).origin){outside.push(url.href);return route.abort()}
-  if(['/assets/login.js','/assets/lock.js','/assets/fullrev-config.js'].includes(previewPath(url.pathname)))return route.fulfill({contentType:'text/javascript',body:'// offline'});
+  if(['/assets/login.js','/assets/dualsite-u207-login.js','/assets/lock.js','/assets/fullrev-config.js'].includes(previewPath(url.pathname)))return route.fulfill({contentType:'text/javascript',body:'// offline'});
   if(previewPath(url.pathname)==='/assets/teacher.js')return route.fulfill({contentType:'text/javascript',body:'window.TEACHER={remembered:()=>false,remember(){}}'});
   try{
    const path=resolve(root,'.'+previewPath(url.pathname)+(previewPath(url.pathname).endsWith('/')?'index.html':''));assert.ok(path.startsWith(resolve(root)+sep));
@@ -32,7 +33,7 @@ async function session(width){
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(7000);
  return {context,page,outside,errors};
 }
-async function audit(page,label,taskVisible=true){
+async function audit(page,label,taskVisible=true,roundsVisible=true){
  const result=await page.evaluate(()=>{
   const small=[],clipped=[];
   for(const el of document.body.querySelectorAll('*')){
@@ -58,14 +59,16 @@ async function audit(page,label,taskVisible=true){
   return {small,clipped,roundsVisible,taskVisible,overflow:document.documentElement.scrollWidth>innerWidth,
    overlap:roundsVisible&&taskVisible&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top};
  });
- assert.deepEqual(result,{small:[],clipped:[],roundsVisible:true,taskVisible,overflow:false,overlap:false},label+'：17px 下限、頁面寬度、按鈕與任務說明');
+ assert.deepEqual(result,{small:[],clipped:[],roundsVisible,taskVisible,overflow:false,overlap:false},label+'：17px 下限、頁面寬度、按鈕與任務說明');
 }
 for(const width of [360,560,1280])test(`全站字級與全部關卡版面 ${width}px`,{timeout:180000},async()=>{
  const {context,page,outside,errors}=await session(width);let rounds=0;
  try{
   for(const dir of activities){
    await page.goto(`${origin}/115-g9/${dir}/`);
-   await audit(page,dir+' 入口',false);
+   await page.waitForFunction(()=>typeof APP!=='undefined');
+   // u2-06／07 的新版登入入口隱藏活動橫幅；進入活動後仍須完整驗收關卡列。
+   await audit(page,dir+' 入口',false,!['u2-06','u2-07'].includes(dir));
    await page.locator('#in-cls').fill('999');await page.locator('#in-seat').fill('1');
    await page.locator('#g-next').click();await page.locator('#g-go').click();
    const n=await page.locator('#rounds button').count();

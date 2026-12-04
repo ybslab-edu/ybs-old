@@ -1,4 +1,8 @@
 /* Old-site framing; teaching styles are copied unchanged from the shared source. */
+body:has(#main[hidden]) #activity-header > .u207-learning-header,
+body:has(#main[hidden]) #activity-header > .upload-status{display:none!important}
+body #shell-header-home .account-name{display:inline;white-space:nowrap}
+body #shell-header-home .account-avatar{display:none}
 .u207-study{margin-block:24px;padding:16px;border:1px solid #47546e;border-radius:12px;background:#171e2a}
 #stage.u207-student{padding:0;max-width:none}#stage select{font:inherit;min-height:48px;max-width:100%}
 .quest-answers{display:grid;gap:16px}.quest-answers label{display:grid;gap:8px;min-width:0}

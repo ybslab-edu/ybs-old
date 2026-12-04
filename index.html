@@ -350,6 +350,8 @@ const findCode=code=>{for(const c of CURRICULA)for(const s of c.strands)for(cons
   const strandName=id=>{for(const c of CURRICULA){const s=c.strands.find(x=>x.id===id);if(s)return s.name}return id};
   const today=new Date();today.setHours(0,0,0,0);
   const weekOf=(t,d)=>Math.floor((d-ymd(t.start))/DAY/7);           // 0 起算
+  // 只讓顯示週次在週日提前切換；活動仍依原日期分配到星期一開始的課表。
+  const displayWeekOf=(t,d)=>Math.min(t.weeks-1,weekOf(t,new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)));
   const termEnd=t=>new Date(ymd(t.end).getTime()+DAY);               // 休業式隔天
   const clip=(t,d,e)=>[d<ymd(t.begin)?ymd(t.begin):d, e>ymd(t.end)?ymd(t.end):e];  // 開學週、最後一週只顯示上課日
   const curTerm=TERMS.find(t=>today>=ymd(t.begin)&&today<termEnd(t))||TERMS.find(t=>today<ymd(t.begin))||TERMS[TERMS.length-1];
@@ -366,7 +368,7 @@ const findCode=code=>{for(const c of CURRICULA)for(const s of c.strands)for(cons
     if($('jump'))$('jump').onclick=()=>{term=curTerm;render(true)};
 
     const inTerm=today>=ymd(term.begin)&&today<termEnd(term);
-    const cw=inTerm?weekOf(term,today):(today<ymd(term.begin)?-1:term.weeks);
+    const cw=inTerm?displayWeekOf(term,today):(today<ymd(term.begin)?-1:term.weeks);
     const courses=COURSES.filter(c=>c.open&&c.year===term.year);
     const acts=ACTIVITIES.filter(a=>courses.some(c=>c.id===a.course)).flatMap(a=>datesOf(a).map(dt=>({...a,date:dt,w:weekOf(term,ymd(dt))}))).filter(a=>a.w>=0&&a.w<term.weeks);
 
