@@ -130,7 +130,7 @@ const shellMainHTML = (cfg, esc) => {
       </div>
     </div>
     <div class="upload-status" aria-live="polite"><span class="sync" id="sync" hidden></span><button class="sync warn" id="b-retry" type="button" hidden>重試上傳</button></div>
-${learningHeaderHTML(cfg,esc)}  </header></div>
+<div class="u207-learning-header">${learningHeaderHTML(cfg,esc)}</div>  </header></div>
   ${shellGateHTML(cfg, esc)}
   <div class="wrap" id="main" hidden>
 ${teachingHTML}  <div class="tbar" id="tbar" hidden role="toolbar" aria-label="教師工具">
@@ -163,19 +163,19 @@ const shellCreateHeader = s => {
       : $('g-gbtn').querySelector('input') || $('g-gbtn').querySelector('button') || $('g-manual');
     first.focus();
   };
-  function render() {
+  function render(preview = null) {
     close();
-    const active = s.teacher || !!s.ident;
+    const active = s.teacher || !!s.ident || !!preview;
     // 進入活動後保留 #main 祖先，沿用演出頁的換關／換人事件守門。
     const header = $('activity-header'), home = $('shell-header-home');
-    if (active) $('main').prepend(header); else home.append(header);
-    home.hidden = true;
+    if (s.teacher || s.ident) $('main').prepend(header); else home.append(header);
+    home.hidden = !!(s.teacher || s.ident);
     if (active) s.mountWarmup?.();
     account.hidden = !active; $('b-header-login').hidden = active;
     $('account-growth').hidden = s.teacher; $('b-logout').hidden = s.teacher;
     if (!active) { $('account-name').textContent = ''; $('account-info').textContent = ''; return; }
-    const student = !s.teacher && !!s.accountUid;
-    const label = s.teacher ? '教師模式' : s.ident.cls + ' 班 ' + s.ident.seat + ' 號' + (student ? '' : '（待審）');
+    const student = !s.teacher && (!!s.accountUid || !!preview);
+    const label = s.teacher ? '教師模式' : (s.ident || preview).cls + ' 班 ' + (s.ident || preview).seat + ' 號' + (student ? '' : '（待審）');
     $('account-avatar').textContent = s.teacher ? '師' : student ? '生' : '訪';
     $('account-name').textContent = label;
     toggle.setAttribute('aria-label', label + '，帳號選單');
@@ -413,6 +413,7 @@ const shellCreateLogin = (s) => {
   let generation = 0;
   // 確認登入名單或切回手動班座輸入。
   function showLogin() {
+    s.header.render();
     const current = ++generation;
     $('g-login').hidden = false; $('g-form').hidden = true; $('g-lerr').textContent = ''; $('g-who').hidden = true;
     YBS.button($('g-gbtn'), async me => {
@@ -420,7 +421,7 @@ const shellCreateLogin = (s) => {
       $('g-login').hidden = true; $('g-who').hidden = false; $('g-whobtns').hidden = true; $('g-whotext').textContent = '正在確認你的身分…';
       const r = await YBS.whoami();
       if (current !== generation) return;
-      if (r.ok && r.student && /^[1-9]\d{2}$/.test(String(r.student.cls)) && /^\d{1,2}$/.test(String(r.student.seat)) && +r.student.seat >= 1 && +r.student.seat <= 60) { const st = r.student; $('g-whotext').textContent = '你是 ' + st.cls + ' 班 ' + st.seat + ' 號，對嗎？'; $('g-whobtns').hidden = false; $('g-isme').focus(); $('g-isme').onclick = () => { if (current === generation) start({ cls: st.cls, seat: st.seat, name: st.name }); }; return }
+      if (r.ok && r.student && /^[1-9]\d{2}$/.test(String(r.student.cls)) && /^\d{1,2}$/.test(String(r.student.seat)) && +r.student.seat >= 1 && +r.student.seat <= 60) { const st = r.student; s.header.render(st); $('g-whotext').textContent = st.cls + ' 班 ' + st.seat + ' 號，準備好開始了嗎？'; $('g-whobtns').hidden = false; $('g-isme').focus(); $('g-isme').onclick = () => { if (current === generation) start({ cls: st.cls, seat: st.seat, name: st.name }); }; return }
       if (!r.ok && r.error === 'not-listed') { $('g-who').hidden = true; YBS.logout(); showLogin(); $('g-lerr').textContent = '名單上找不到這個帳號（' + (me.account || me.email) + '），請改用自己的帳號，或告訴老師。'; return }
       $('g-who').hidden = true; $('g-form').hidden = false;
       $('g-me').hidden = false; $('g-me').textContent = '已登入：' + (me.account || me.email) + (r.ok ? '（名單上沒有你，請填班級座號並告訴老師）' : '');

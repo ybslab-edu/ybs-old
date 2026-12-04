@@ -52,6 +52,16 @@ export async function syncU207({source,target=root,contract,check=false,activate
  shell=shell.replace("state === 'ok' ? '✓ 紀錄已上傳給老師'", "state === 'version-conflict' ? '舊版紀錄已存在，新版仍待上傳；請告訴老師。' : state === 'ok' ? '✓ 紀錄已上傳給老師'");
  // This activity cannot derive XP from versionless history.
  shell=shell.replace('s.xp = shellCreateXP(s);','s.xp = null;');
+ // Only u2-07 keeps the account banner above its entry card; learning chrome waits for start.
+ shell=shell.replace('${learningHeaderHTML(cfg,esc)}', '<div class="u207-learning-header">${learningHeaderHTML(cfg,esc)}</div>');
+ shell=shell.replace('function render() {', 'function render(preview = null) {');
+ shell=shell.replace('const active = s.teacher || !!s.ident;', 'const active = s.teacher || !!s.ident || !!preview;');
+ shell=shell.replace("if (active) $('main').prepend(header); else home.append(header);", "if (s.teacher || s.ident) $('main').prepend(header); else home.append(header);");
+ shell=shell.replace('home.hidden = true;', 'home.hidden = !!(s.teacher || s.ident);');
+ shell=shell.replace("const student = !s.teacher && !!s.accountUid;", "const student = !s.teacher && (!!s.accountUid || !!preview);");
+ shell=shell.replace("s.ident.cls + ' 班 ' + s.ident.seat", "(s.ident || preview).cls + ' 班 ' + (s.ident || preview).seat");
+ shell=shell.replace('function showLogin() {', 'function showLogin() {\n    s.header.render();');
+ shell=shell.replace("const st = r.student; $('g-whotext').textContent = '你是 ' + st.cls + ' 班 ' + st.seat + ' 號，對嗎？';", "const st = r.student; s.header.render(st); $('g-whotext').textContent = st.cls + ' 班 ' + st.seat + ' 號，準備好開始了嗎？';");
  contents.set('assets/dualsite-u207-shell.mjs',shell);
  let flow=await readFile(join(root,'shared/activity-flow.mjs'),'utf8');
  flow=flow.replace("if (!s.adapter && typeof s.handle.fill === 'function' && !r.manualAttempt)","if (!r.hintExample && !s.adapter && typeof s.handle.fill === 'function' && !r.manualAttempt)");

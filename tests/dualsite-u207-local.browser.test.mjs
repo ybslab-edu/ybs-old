@@ -44,8 +44,17 @@ async function harness(t){
  }
  return {open};
 }
+async function entryCard(page){
+ assert.equal(await page.locator('#main').isVisible(),false);
+ assert.equal(await page.locator('#rounds').isVisible(),false);
+ assert.equal(await page.locator('#activity-subtitle').isVisible(),false);
+ assert.equal(await page.locator('#activity-header .activity-week').isVisible(),false);
+ assert.equal(await page.locator('#activity-header h1').isVisible(),false);
+ assert.equal(await page.locator('#activity-header .header-back').isVisible(),true);
+ assert.equal(await page.locator('#gate h1').innerText(),'第 15 週｜志工成果展：一起把資訊交付好');
+}
 async function login(page){
- await page.locator('#g-gbtn input[name=a]').fill('1100123');await page.locator('#g-gbtn input[name=p]').fill('CGJHa123456789');await page.locator('#g-gbtn button').click();await page.locator('#g-isme').click();await page.locator('#stage > *').first().waitFor();
+ await page.locator('#g-gbtn input[name=a]').fill('1100123');await page.locator('#g-gbtn input[name=p]').fill('CGJHa123456789');await page.locator('#g-gbtn button').click();await page.locator('#g-isme').waitFor({state:'visible'});await entryCard(page);await page.locator('#g-isme').click();await page.locator('#stage > *').first().waitFor();
 }
 async function correct(page){await page.evaluate(()=>{APP.handle.fill();document.querySelector('#b-send').onclick();});}
 async function shot(page,name,width){
@@ -57,7 +66,7 @@ async function shot(page,name,width){
 test('four local rounds: wrong, distinct confirmations, upload marker, refresh and identity change',async t=>{
  const {open}=await harness(t);
  for(const width of [360,1280]){
-  const page=await open(width);await shot(page,'login',width);await login(page);
+  const page=await open(width);await entryCard(page);await shot(page,'login',width);await login(page);assert.equal(await page.locator('#rounds').isVisible(),true);
   assert.equal(await page.locator('.u207-study > details').count(),6);await page.locator('.u207-study > details').first().locator('summary').click();
   const copy=await page.locator('.u207-study').innerText();assert.match(copy,/36～45 分個人/);assert.doesNotMatch(copy,/第 33 分|第33分|開始獨立後測/);await shot(page,'sources',width);
   await page.evaluate(()=>APP.load(0));const id=await page.evaluate(()=>APP.inst.id);
@@ -160,4 +169,23 @@ test('anonymous offline completion keeps its queue until an online event uploads
  assert.equal(data.app,UPLOAD_MARKER);assert.equal(data.cls,'999');assert.equal(data.seat,4);assert.equal(data.verified,false);
  await page.evaluate(async()=>{window.dispatchEvent(new Event('online'));await YBS.retry();});
  assert.equal(await page.evaluate(()=>__firebaseMock.attempts.length),1,'online and retry cannot duplicate the upload');
+});
+
+
+test('u207 card: confirmation, not-me, guest and synthetic teacher retain their entry flows',async t=>{
+ const {open}=await harness(t);
+ for(const width of [360,1280]){
+  const page=await open(width);await entryCard(page);
+  const confirm=async()=>{
+   await page.locator('#g-gbtn input[name=a]').fill('1100123');await page.locator('#g-gbtn input[name=p]').fill('CGJHa123456789');await page.locator('#g-gbtn button').click();await page.locator('#g-isme').waitFor({state:'visible'});await entryCard(page);
+  };
+  await confirm();assert.equal(await page.locator('#g-whotext').innerText(),'917 班 5 號，準備好開始了嗎？');assert.equal(await page.locator('#account-name').innerText(),'917 班 5 號');assert.equal(await page.locator('#account-name').isVisible(),true);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  if(process.env.U207CARD_SHOTS){await mkdir(process.env.U207CARD_SHOTS,{recursive:true});await page.screenshot({path:join(process.env.U207CARD_SHOTS,`old-before-${width}.png`),fullPage:true});}
+  await page.locator('#g-notme').click();await page.locator('#g-gbtn input[name=a]').waitFor({state:'visible'});await entryCard(page);
+  await confirm();await page.locator('#g-isme').click();assert.equal(await page.locator('#rounds').isVisible(),true);
+  await page.locator('#account-toggle').click();await page.locator('#b-swap').click();await page.locator('#g-manual').click();await page.locator('#in-cls').fill('999');await page.locator('#in-seat').fill('2');await page.locator('#g-next').click();await entryCard(page);await page.locator('#g-go').click();assert.equal(await page.locator('#rounds').isVisible(),true);
+  await page.locator('#account-toggle').click();await page.locator('#b-swap').click();await entryCard(page);
+  await page.evaluate(()=>{TEACHER.check=async value=>value==='synthetic-only';});await page.locator('#t-open').click();await page.locator('#in-tcode').fill('synthetic-only');await page.locator('#t-go').click();await page.locator('#tbar').waitFor({state:'visible'});assert.equal(await page.locator('#rounds').isVisible(),true);
+  await page.locator('#account-toggle').click();await page.locator('#b-swap').click();await entryCard(page);
+ }
 });
