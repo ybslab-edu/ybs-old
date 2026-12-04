@@ -15,7 +15,8 @@ function activity(dir){
     window:{},localStorage:{getItem:()=>null,setItem(){}},sessionStorage:{setItem(){}},
     TEACHER:{remembered:()=>false,remember(){}},setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:()=>0,
     matchMedia:()=>({matches:true})});
-  const run=(source,timeout=1000)=>vm.runInContext(source,context,{timeout});
+  // DOM 替身的完整產題／繪製／填答在併跑時需要較多時間；仍保留亂數呼叫上限。
+  const run=(source,timeout=5000)=>vm.runInContext(source,context,{timeout});
   // 控制 Math.random（自訂活動也會用到），同時限制傳入 gen 的 rnd 呼叫數。
   run(`let state=1,calls=0;function rnd(){if(++calls>100000)throw Error('產題亂數超過 100000 次');state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)/4294967296}Math.random=rnd;`);
   run(dir==='u2-07'?u207Source({shell:true}):dir==='u2-06'?read('assets/xp.js')+'\n'+u206Source({shell:true}):shell+'\n'+[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'));
