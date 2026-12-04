@@ -40,20 +40,33 @@ const YBS = (() => {
     } catch (e) { /* 記憶體佇列也已清除；不動班座作答資料。 */ }
     try { Object.keys(localStorage).filter(k => k.startsWith('ybslab:me:') || (k.startsWith('ybs:xp:') && k.includes(':uid:'))).forEach(k => localStorage.removeItem(k)); } catch (e) { }
   }
-  function revokeAccount(cancelLogin = true) {
+  // 明確登出才清除帳號草稿；自動失效保留，待本人重新驗證後續作。
+  // 由共用模組直接清除，活動頁已關閉時也有效；班座草稿不受影響。
+  function clearAccountDrafts() {
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key?.startsWith('ybs:draft:v1:') && key.slice(key.lastIndexOf(':') + 1).startsWith('uid-')) keys.push(key);
+      }
+      keys.forEach(key => localStorage.removeItem(key));
+    } catch (e) { /* 儲存空間不可用不影響登出。 */ }
+  }
+  function revokeAccount(cancelLogin = true, reason = 'expired') {
     const hadAccount = !!profile;
     if (cancelLogin || hadAccount) accountGeneration++;
     profile = null;
     if (hadAccount) accountExpired = true;
     clearAccountCache();
-    if (typeof CustomEvent === 'function') window.dispatchEvent?.(new CustomEvent('ybs-report-auth', {detail:{uid:null}}));
+    if (typeof CustomEvent === 'function') window.dispatchEvent?.(new CustomEvent('ybs-report-auth', {detail:{uid:null,reason}}));
     if (hadAccount) onStatus('relogin');
   }
-  function endBrowserSession({cancelLogin = true} = {}) {
+  function endBrowserSession({cancelLogin = true, explicit = true} = {}) {
     try { document.cookie = BROWSER_COOKIE + '=; Max-Age=0; Path=/; SameSite=Lax'; } catch (e) { }
-    revokeAccount(cancelLogin);
-    // cookie 沒有變更事件；通知其他分頁清除帳號暫存，不傳帳號或憑證。
-    try { localStorage.setItem(LOGOUT_KEY, Date.now() + ':' + Math.random()); } catch (e) { }
+    if (explicit) clearAccountDrafts();
+    revokeAccount(cancelLogin, explicit ? 'logout' : 'expired');
+    // 明確登出才廣播，避免瀏覽器重開的自動失效誤刪其他分頁的草稿。
+    if (explicit) try { localStorage.setItem(LOGOUT_KEY, Date.now() + ':' + Math.random()); } catch (e) { }
   }
   // 帳號登入、登出與匿名換人依序執行，避免較慢的登入覆蓋新身分。
   let authWork = Promise.resolve();
@@ -85,7 +98,7 @@ const YBS = (() => {
     });
     if (studentAccount(auth.currentUser) && !browserSession()) {
       // 清舊瀏覽器帳號不作廢學生剛輸入的新帳密；明確登出仍會取消登入。
-      endBrowserSession({cancelLogin:false});
+      endBrowserSession({cancelLogin:false, explicit:false});
       await auth.signOut();
     }
     // 學生帳號沿用至瀏覽器工作階段結束；班座匿名登入仍只保留本分頁。
@@ -496,7 +509,8 @@ const YBS = (() => {
   });
   window.addEventListener('storage', event => {
     if (event.key !== LOGOUT_KEY) return;
-    revokeAccount();
+    clearAccountDrafts();
+    revokeAccount(true, 'logout');
     void withAuth(async () => {
       if (initializing) await initializing;
       if (!browserSession() && studentAccount(fb?.auth.currentUser)) await fb.auth.signOut();

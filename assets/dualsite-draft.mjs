@@ -130,7 +130,7 @@ export function shellAttachDraft(s) {
   s.load = i => {
     const o = owner();
     let plan = null;
-    if (o && (s.ri !== i || !s.handle)) {
+    if (eligible() && (s.ri !== i || !s.handle)) {
       const rec = read(o), saved = rec?.rounds?.[i];
       if (saved) {
         plan = prepare(i, saved);
@@ -161,10 +161,10 @@ export function shellAttachDraft(s) {
     if (o && !s.ident) for (const k of keys()) if (ownerOf(k) === o) remove(k);
     return result;
   };
-  // 共用身分清除流程：登入模組撤銷帳號（跨頁登出、帳號變更或撤銷）時發出 ybs-report-auth（uid 為 null），
-  // 跨頁登出另以 storage 事件通知；兩者都清除本機所有帳號草稿，班座訪客草稿不受影響。
+  // 自動失效（uid:null）保留草稿，重新驗證同 UID 後才還原。
+  // 共用登入模組直接清除明確登出的帳號草稿；此處也接收明確登出通知，班座草稿不受影響。
   const clearAccounts = () => { for (const k of keys()) if (ownerOf(k).startsWith('uid-')) remove(k); };
   const win = typeof window !== 'undefined' ? window : null;
-  win?.addEventListener?.('ybs-report-auth', event => { if (!event?.detail?.uid) clearAccounts(); });
+  win?.addEventListener?.('ybs-report-auth', event => { if (!event?.detail?.uid && event?.detail?.reason === 'logout') clearAccounts(); });
   win?.addEventListener?.('storage', event => { if (event?.key === 'ybslab:account-logout') clearAccounts(); });
 }

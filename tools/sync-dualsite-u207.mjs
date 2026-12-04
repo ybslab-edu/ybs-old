@@ -82,7 +82,7 @@ export async function syncU207({source,target=root,contract,check=false,activate
  contents.set('assets/dualsite-u207-login.js',login);
  let html=await readFile(join(root,'115-g9/u2-06/index.html'),'utf8');
  html=html.replaceAll('志工回覆整理所｜第 14 週','志工成果展｜第 15 週').replaceAll('u2-06/activity.css','u2-07/activity.css');
- html=html.replace('assets/login.js?v=20261130hidden1','assets/dualsite-u207-login.js?v='+assetVersion);
+ html=html.replace(/assets\/login\.js\?v=[\w.-]+/,'assets/dualsite-u207-login.js?v='+assetVersion);
  html=html.replace(/<script src="\.\.\/\.\.\/assets\/fullrev-config\.js[^>]*><\/script>\n/,'');
  html=html.replace(/import \{SHELL\}[\s\S]*?window.APP=SHELL\(localConfig\(\)\);/,"import {mountOldIndividual} from '../../assets/dualsite-u207-local.mjs?v="+assetVersion+"';\nwindow.APP=await mountOldIndividual();");
  html=html.replace('</head>','<link rel="stylesheet" href="../../assets/dualsite-u207-local.css?v='+assetVersion+'">\n</head>');

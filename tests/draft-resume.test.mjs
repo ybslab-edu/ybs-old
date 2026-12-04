@@ -160,8 +160,34 @@ test('u2-07：同一份資料內容改變（id 不變）時丟棄舊草稿',()=>
   assert.equal(h.body.querySelectorAll('select')[0].value,'','內容改變不還原');
 });
 
-test('跨頁登出或帳號撤銷（共用身分清除事件）也清除帳號草稿',async()=>{
-  for(const fire of [w=>w.dispatchEvent(new CustomEvent('ybs-report-auth',{detail:{uid:null}})),
+for(const activity of ['u2-06','u2-07'])test(`${activity}：瀏覽器重開的 uid:null 保留帳號草稿，同 UID 重新驗證後才還原`,async()=>{
+  const stored=new Map();let h=open(activity,{stored,login:true});await h.account('uidC',901,14);
+  h.run('APP.load(0)');
+  const select=activity==='u2-06'?h.get('flow'):h.body.querySelectorAll('select')[0];
+  const value=h.run(activity==='u2-06'?'APP.inst.flowOptions[1]':'APP.inst.cards[0].options[1].value');
+  select.value=value;select.onchange();const inst=h.inst(),key=drafts(stored)[0],raw=stored.get(key);
+  h=open(activity,{stored,login:true});
+  h.context.window.dispatchEvent(new CustomEvent('ybs-report-auth',{detail:{uid:null}}));
+  assert.equal(stored.get(key),raw,'自動失效不可刪除或改寫帳號草稿');
+  assert.equal(h.run('APP.ident == null'),true,'未重新驗證不能進入作答');
+  assert.equal(h.run('APP.handle == null'),true,'未重新驗證不能還原答案');
+  await h.account('uidC',901,14);
+  assert.equal(h.inst(),inst,'同 UID 驗證後還原同一題');
+  assert.equal((activity==='u2-06'?h.get('flow'):h.body.querySelectorAll('select')[0]).value,value);
+});
+
+test('訪客換人仍清掉前一位帳號或班座草稿',async()=>{
+  const stored=new Map();let h=open('u2-06',{stored,login:true});await h.account('uidC',901,14);
+  choose(h,'flow',h.run('APP.inst.flowOptions[1]'));const accountKey=drafts(stored)[0];
+  h=open('u2-06',{stored});h.guest(901,15);
+  assert.equal(stored.has(accountKey),false);assert.equal(h.get('flow').value,'');
+  choose(h,'flow',h.run('APP.inst.flowOptions[1]'));const guestKey=drafts(stored)[0];
+  h=open('u2-06',{stored});h.guest(901,16);
+  assert.equal(stored.has(guestKey),false);assert.equal(h.get('flow').value,'');
+});
+
+test('明確登出事件或跨頁登出清除帳號草稿，保留班座草稿',async()=>{
+  for(const fire of [w=>w.dispatchEvent(new CustomEvent('ybs-report-auth',{detail:{uid:null,reason:'logout'}})),
     w=>{const e=new Event('storage');e.key='ybslab:account-logout';w.dispatchEvent(e);}]){
     const stored=new Map(),h=open('u2-06',{stored,login:true});await h.account('uidC',901,14);
     h.run('APP.load(0)');choose(h,'flow',h.run('APP.inst.flowOptions[0]'));
@@ -169,6 +195,7 @@ test('跨頁登出或帳號撤銷（共用身分清除事件）也清除帳號�
     assert.equal(drafts(stored).filter(k=>k.endsWith(':uid-uidC')).length,1);
     fire(h.context.window);
     assert.equal(drafts(stored).filter(k=>k.includes(':uid-')).length,0,'帳號草稿清除');
+    assert.equal(stored.has(PREFIX+'115-g9:9:x::seat-901-14'),true);
   }
 });
 

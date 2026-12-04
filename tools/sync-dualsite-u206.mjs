@@ -63,7 +63,7 @@ const draftVersion = 'draft-' + sha(await readFile(join(root, 'assets/dualsite-d
 const draftImportMap = '<script type="importmap">' + JSON.stringify({imports:{'../../assets/dualsite-draft.mjs':'../../assets/dualsite-draft.mjs?v=' + draftVersion}}) + '</script>\n';
 const htmlPath = '115-g9/u2-06/index.html';
 let html = await readFile(join(output, 'old', htmlPath), 'utf8');
-html = html.replace('</head>', draftImportMap + '</head>').replace('login.js?v=20261121pr8', 'login.js?v=20261130hidden1')
+html = html.replace('</head>', draftImportMap + '</head>').replace('login.js?v=20261121pr8', 'login.js?v=20261204draft2')
   .replace('dualsite-u206-shell.mjs"', 'dualsite-u206-shell.mjs?v=20261204draft1&u206=20261127sheet2"');
 for (const [path, bytes] of [['assets/dualsite-u206-shell.mjs', shell], [htmlPath, html]]) {
   await writeFile(join(output, 'old', path), bytes);
